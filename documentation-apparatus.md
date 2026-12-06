@@ -5,26 +5,27 @@ date: "2026-08-02"
 
 # Apparatus: Technical Documentation
 
+
 ## Table of Contents
 
-- **1. Introduction and Fundamentals**
-  - 1.1 System Purpose and High-Level Description
-- **2. External Physical Specifications & Component Inventory**
-  - 2.1 Chassis Overview & Power Architecture
-  - 2.2 Component Functionality Overview
-  - 2.3 Out-of-the-Box Component Checklist
-  - 2.4 Hardware Component Technical Specifications
-- **3. System Architecture & Hardware Foundations**
-  - 3.1 High-Level Architecture (USB Control)
-  - 3.2 Hardware Pinout & Component Mapping
-- **4. Software Installation & Environment Setup**
-  - 4.1 USB-to-Serial Driver Installation (CP210x)
-  - 4.2 PsychoPy Environment & Version Constraints
-  - 4.3 Serial Connection Mapping & Sensor Calibration
-- **5. First-Time Operation Guide**
-  - 5.1 Environmental & Pre-Run Requirements
-  - 5.2 Step-by-Step Power-Up Sequence & Hardware Verification
-- **6. Official Software Citation**
+* **1. Introduction**
+  * 1.1 System Purpose
+* **2. External Physical Specifications**
+  * 2.1 Base Dimensions and Materials
+  * 2.2 Component Functionality
+  * 2.3 Component Checklist
+  * 2.4 Technical Specifications
+* **3. System & Hardware**
+  * 3.1 Architecture
+  * 3.2 Component Mapping
+* **4. Software Installation & Setup**
+  * 4.1 USB-to-Serial Driver Installation
+  * 4.2 PsychoPy
+  * 4.3 Serial Connection
+* **5. First-Time Operation Guide**
+  * 5.1 Pre-Run Requirements
+  * 5.2 Step-by-Step Sequence & Verification
+
 
 ------------------------------------------------------------------------
 
