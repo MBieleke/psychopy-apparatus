@@ -106,7 +106,7 @@ Before setting up the software, verify that all external hardware items are pres
 - [ ] **2x to 4x Handgrip Connection Cables** (USB / Vernier Analog Sensor Extension EXT-BTA)
 - [ ] **1x Main Serial-to-USB Data Cable** (Micro-USB to USB-A)
 
-\
+
 ### 2.4 Technical Specifications
 
 Figure 4: Lateral View with Dimensions
