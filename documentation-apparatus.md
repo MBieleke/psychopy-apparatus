@@ -3,16 +3,16 @@ title: "Apparatus Setup Guide"
 date: "2026-08-02"
 ---
 
-# Apparatus
+# Apparatus: Technical Documentation
 
 ## Table of Contents
 
 - **1. Introduction and Fundamentals**
   - 1.1 System Purpose and High-Level Description
 - **2. External Physical Specifications & Component Inventory**
-  - 2.1 Chassis Dimensions and Materials
+  - 2.1 Chassis Overview & Power Architecture
   - 2.2 Component Functionality Overview
-  - 2.3 Peripheral Inventory and Checklist
+  - 2.3 Out-of-the-Box Component Checklist
   - 2.4 Hardware Component Technical Specifications
 - **3. System Architecture & Hardware Foundations**
   - 3.1 High-Level Architecture (USB Control)
@@ -20,10 +20,12 @@ date: "2026-08-02"
 - **4. Software Installation & Environment Setup**
   - 4.1 USB-to-Serial Driver Installation (CP210x)
   - 4.2 PsychoPy Environment & Version Constraints
-  - 4.3 Serial Connection Mapping
+  - 4.3 Serial Connection Mapping & Sensor Calibration
 - **5. First-Time Operation Guide**
   - 5.1 Environmental & Pre-Run Requirements
-  - 5.2 Step-by-Step Power-Up Sequence
+  - 5.2 Step-by-Step Power-Up Sequence & Hardware Verification
+- **6. Official Software Citation**
+
 
 ------------------------------------------------------------------------
 
@@ -89,11 +91,11 @@ Two internal electromagnets are integrated into the assembly to manage physical 
 
 Figure 2: Input Transducers (Handgrips)
 
-<img src="images/Figure2_withTags_singleGrip.png" width="480"/>
+<img src="images/Figure2_singleGrip_withTags.png" width="480"/>
 
 Figure 3: External Force Transducers
 
-<img src="images/Figure3_withTags_Grips.png" width="480"/>
+<img src="images/Figure3_Grips_withTags.png" width="480"/>
 
 ### 2.3 Component Checklist
 
