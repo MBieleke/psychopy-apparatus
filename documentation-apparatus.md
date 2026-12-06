@@ -106,7 +106,6 @@ Before setting up the software, verify that all external hardware items are pres
 - [ ] **2x to 4x Handgrip Connection Cables** (USB / Vernier Analog Sensor Extension EXT-BTA)
 - [ ] **1x Main Serial-to-USB Data Cable** (Micro-USB to USB-A)
 
-
 ### 2.4 Technical Specifications
 
 Figure 4: Lateral View with Dimensions
@@ -122,8 +121,6 @@ Figure 4: Lateral View with Dimensions
 | **Wood Panel Thickness** | 1 cm |
 | **Access Panels** | Small panel (right lateral side); Large panel (left lateral side) |
 | **Physical Properties** | Non-magnetic, electrically non-conductive, high rigidity, low-friction surface |
-
-
 
 #### 2.4.2 Handgrip Dynamometers
 
