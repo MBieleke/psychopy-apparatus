@@ -52,10 +52,10 @@ This versatile experimental setup allows for the continuous manipulation of mult
 
 The Apparatus is constructed within a solid, custom-made wood case designed specifically for desktop laboratory deployment. Its precision-cut clear wood panels provide a stable, rigid enclosure with a smooth top surface that allows the central turntable to spin freely.
 
-**Macro Dimensions**: 
+**Dimensions**: 
 90 cm × 90 cm × 21 cm outer enclosure; 70 cm rotating disk diameter; 5 cm outer hole diameter; 10 cm speaker aperture.
 
-**Power Supply Architecture**: 
+**Power Supply**: 
 The rotating turntable electronics (ESP32 Client and LED rings) are powered independently by an internal rechargeable power bank mounted beneath the disk to allow unrestricted rotation. The stationary base logic (ESP32 Server) receives power via the USB data connection from the PC, while high-power internal components (cooling fan and stepper motor) are powered via wall power adapter.
 
 
@@ -70,25 +70,25 @@ Figure 2: Lateral View
 
 ### 2.2 Component Functionality Overview
 
-**Main Base & Wooden Enclosure**: 
+**Main Base** 
 Houses the internal electronics while providing a non-magnetic, electrically non-conductive structure that prevents interference with internal magnetic sensors.
 
-**Handgrip Force Transducers**: 
+**Handgrip Force Transducers** 
 Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in an ergonomic 3D-printed handle and fitted with a transparent 3D-printed adapter at the base to hold the balsa wood peg during motor tasks. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the firmware in 0.1 N unit (tenths of a Newton).
 
-**LED Light Rings**: 
+**LED Light Rings** 
 Twenty individual addressable RGB LED rings surround the concentric matrix of holes (12 outer holes and 8 inner holes). Each ring is programmed directly from PsychoPy using standard RGB color values (e.g., Green: `0, 255, 0`; Blue: `0, 0, 255`) to deliver dynamic visual cues.
 
-**Built-In Acoustic Speaker**: 
+**Speaker** 
 Mounted flush on the top surface of the chassis, the speaker generates specific sine-wave tones directly from the hardware layer to provide real-time auditory feedback (for example, emitting a 440 Hz tone when grip force is too low and an 880 Hz tone when force is too high).
 
-**Drive Motor & Cooling Fan**: 
+**Motor & Cooling Fan** 
 A hybrid stepper motor installed beneath the central disk controls automated mechanical rotation and orientation adjustments between trials. An internal DC brushless fan motor provides active airflow to prevent overheating during prolonged laboratory sessions.
 
-**Microcontroller Unit**: 
+**Microcontroller Unit** 
 An ESP32 microcontroller located near the left access panel serves as the central processing hub, managing sensor data acquisition, LED control, and serial communication with PsychoPy.
 
-**Electromagnets**: 
+**Electromagnets** 
 Two internal electromagnets are integrated into the assembly to manage physical load constraints and peg retention mechanisms when required by the experimental protocol.
 
 Figure 3: Input Transducers (Handgrips)
@@ -100,16 +100,16 @@ Figure 4: External Force Transducers
 <img src="images/Single%20grip.png" width="470"/>
 
 
-### 2.3 Out-of-the-Box Component Checklist
+### 2.3 Component Checklist
 
 Before setting up the software, verify that all external hardware items are present:
 
-[ ] **1x Main Wooden Apparatus Unit**
-[ ] **1x White Handgrip Dynamometer** (Left / Device ID 0) with handle and transparent peg adapter
-[ ] **1x Blue Handgrip Dynamometer** (Right / Device ID 1) with handle and transparent peg adapter
-[ ] **1x Set of Balsa Wood Magnetic Pegs** (20 units, each with an embedded magnet at one end)
-[ ] **2x to 4x Handgrip Connection Cables** (USB / Vernier Analog Sensor Extension EXT-BTA)
-[ ] **1x Main Serial-to-USB Data Cable** (Micro-USB to USB-A)
+- [ ] **1x Main Wooden Apparatus Unit**
+- [ ] **1x White Handgrip Dynamometer** (Left / Device ID 0) with handle and transparent peg adapter
+- [ ] **1x Blue Handgrip Dynamometer** (Right / Device ID 1) with handle and transparent peg adapter
+- [ ] **1x Set of Balsa Wood Magnetic Pegs** (20 units, each with an embedded magnet at one end)
+- [ ] **2x to 4x Handgrip Connection Cables** (USB / Vernier Analog Sensor Extension EXT-BTA)
+- [ ] **1x Main Serial-to-USB Data Cable** (Micro-USB to USB-A)
 
 
 ### 2.4 Technical Specifications
