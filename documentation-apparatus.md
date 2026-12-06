@@ -43,7 +43,7 @@ This versatile experimental setup allows for the continuous manipulation of mult
 
 ## 2. External Physical Specifications
 
-### 2.1 Chassis Dimensions and Materials
+### 2.1 Base Dimensions and Materials
 
 The Apparatus is constructed within a solid, custom-made wood case designed specifically for desktop laboratory deployment. Its precision-cut clear wood panels provide a stable, rigid enclosure with a smooth top surface that allows the central turntable to spin freely.
 
@@ -59,7 +59,7 @@ Figure 1: Lateral View
 
 <img src="images/Figure1_lateralView_withTags.png" width="480"/>
 
-### 2.2 Component Functionality Overview
+### 2.2 Component Functionality
 
 #### **Main Base**
 
@@ -187,11 +187,11 @@ Figure 4: Lateral View with Dimensions
 
 ------------------------------------------------------------------------
 
-## 3. System Architecture & Hardware Foundations
+## 3. System & Hardware
 
 This section outlines the internal hardware design, microcontroller roles, and the pinout mapping configuration of the apparatus.
 
-### 3.1 High-Level Architecture (USB Control)
+### 3.1 Architecture
 
 The system operates under a streamlined Direct USB Control topology:
 
@@ -199,7 +199,7 @@ The system operates under a streamlined Direct USB Control topology:
 - **Inter-device Communication**: The ESP32 Server and ESP32 Client communicate wirelessly using the **ESP-NOW (WiFi)** protocol.
 - **PC Integration**: The ESP32 Server establishes a direct Serial USB connection with the experimental computer. PsychoPy interacts exclusively with the Server via this serial interface to log data and dispatch high-level control commands.
 
-### 3.2 Hardware Pinout & Mapping
+### 3.2 Component Mapping
 
 #### 3.2.1 ESP32 Client Configuration
 
@@ -243,11 +243,11 @@ The Server microcontroller acts as the central hub inside the stationary base, m
 
 ------------------------------------------------------------------------
 
-## 4. Software Installation & Environment Setup
+## 4. Software Installation & Setup
 
 This section details the step-by-step configuration required to prepare a local Windows computer to recognize, interface with, and control the physical apparatus.
 
-### 4.1 USB-to-Serial Driver Installation (CP210x)
+### 4.1 USB-to-Serial Driver Installation
 
 The ESP32 Server communicates with the PC via a Silicon Labs CP210x USB-to-UART Bridge chip. Windows requires this specific driver to map the device to a virtual COM port.
 
@@ -259,7 +259,7 @@ The ESP32 Server communicates with the PC via a Silicon Labs CP210x USB-to-UART 
     - Expand the **Ports (COM & LPT)** section.
     - Verify that **"Silicon Labs CP210x USB to UART Bridge (COMx)"** is listed without warning icons, and note the assigned `COM` port number (e.g., `COM3`).
 
-### 4.2 PsychoPy Environment & Version Constraints
+### 4.2 PsychoPy
 
 Due to a known upstream issue in the PsychoPy software framework, strict version control must be enforced to ensure plugin compatibility.
 
@@ -272,7 +272,7 @@ Due to a known upstream issue in the PsychoPy software framework, strict version
 2.  Navigate to the **Tools** menu and open the **Plugin Manager**.
 3.  Search for `psychopy-apparatus` or manually load the local source folder to register `ApparatusForce`, `ApparatusLED`, and `ApparatusReed` into your Builder palette.
 
-### 4.3 Serial Connection Mapping
+### 4.3 Serial Connection
 
 Raw data exchange between Windows and the physical hardware is managed by `apparatusDevice.py`, which wraps the `pySerial` library to build a non-blocking, multi-threaded serial interface.
 
@@ -306,7 +306,7 @@ Valid incoming signals are encapsulated into an `ApparatusResponse` object, expo
 
 - **Ambient Lighting**: Operate the apparatus in a brightly lit room to standardize visual color perception across participants and prevent glare on the flush-mounted LED rings.
 
-### 5.2 Step-by-Step Power-Up Sequence
+### 5.2 Step-by-Step Power-Up Sequence & Verification
 
 To avoid port synchronization errors or packet drops during initialization, strictly follow this external deployment sequence:
 
