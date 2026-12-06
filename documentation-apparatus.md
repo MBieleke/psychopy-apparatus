@@ -52,9 +52,11 @@ This versatile experimental setup allows for the continuous manipulation of mult
 
 The Apparatus is constructed within a solid, custom-made wood case designed specifically for desktop laboratory deployment. Its precision-cut clear wood panels provide a stable, rigid enclosure with a smooth top surface that allows the central turntable to spin freely.
 
-**Macro Dimensions**: 90 cm × 90 cm × 21 cm outer enclosure; 70 cm rotating disk diameter; 5 cm outer hole diameter; 10 cm speaker aperture.
+**Macro Dimensions**: 
+90 cm × 90 cm × 21 cm outer enclosure; 70 cm rotating disk diameter; 5 cm outer hole diameter; 10 cm speaker aperture.
 
-**Power Supply Architecture**: The rotating turntable electronics (ESP32 Client and LED rings) are powered independently by an internal rechargeable power bank mounted beneath the disk to allow unrestricted rotation. The stationary base logic (ESP32 Server) receives power via the USB data connection from the PC, while high-power internal components (cooling fan and stepper motor) are powered via wall power adapter.
+**Power Supply Architecture**: 
+The rotating turntable electronics (ESP32 Client and LED rings) are powered independently by an internal rechargeable power bank mounted beneath the disk to allow unrestricted rotation. The stationary base logic (ESP32 Server) receives power via the USB data connection from the PC, while high-power internal components (cooling fan and stepper motor) are powered via wall power adapter.
 
 
 Figure 1: Full Frontal View
@@ -68,19 +70,26 @@ Figure 2: Lateral View
 
 ### 2.2 Component Functionality Overview
 
-**Main Base & Wooden Enclosure**: Houses the internal electronics while providing a non-magnetic, electrically non-conductive structure that prevents interference with internal magnetic sensors.
+**Main Base & Wooden Enclosure**: 
+Houses the internal electronics while providing a non-magnetic, electrically non-conductive structure that prevents interference with internal magnetic sensors.
 
-**Handgrip Force Transducers**: Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in an ergonomic 3D-printed handle and fitted with a transparent 3D-printed adapter at the base to hold the balsa wood peg during motor tasks. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the firmware in 0.1 N unit (tenths of a Newton).
+**Handgrip Force Transducers**: 
+Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in an ergonomic 3D-printed handle and fitted with a transparent 3D-printed adapter at the base to hold the balsa wood peg during motor tasks. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the firmware in 0.1 N unit (tenths of a Newton).
 
-**LED Light Rings**: Twenty individual addressable RGB LED rings surround the concentric matrix of holes (12 outer holes and 8 inner holes). Each ring is programmed directly from PsychoPy using standard RGB color values (e.g., Green: `0, 255, 0`; Blue: `0, 0, 255`) to deliver dynamic visual cues.
+**LED Light Rings**: 
+Twenty individual addressable RGB LED rings surround the concentric matrix of holes (12 outer holes and 8 inner holes). Each ring is programmed directly from PsychoPy using standard RGB color values (e.g., Green: `0, 255, 0`; Blue: `0, 0, 255`) to deliver dynamic visual cues.
 
-**Built-In Acoustic Speaker**: Mounted flush on the top surface of the chassis, the speaker generates specific sine-wave tones directly from the hardware layer to provide real-time auditory feedback (for example, emitting a 440 Hz tone when grip force is too low and an 880 Hz tone when force is too high).
+**Built-In Acoustic Speaker**: 
+Mounted flush on the top surface of the chassis, the speaker generates specific sine-wave tones directly from the hardware layer to provide real-time auditory feedback (for example, emitting a 440 Hz tone when grip force is too low and an 880 Hz tone when force is too high).
 
-**Drive Motor & Cooling Fan**: A hybrid stepper motor installed beneath the central disk controls automated mechanical rotation and orientation adjustments between trials. An internal DC brushless fan motor provides active airflow to prevent overheating during prolonged laboratory sessions.
+**Drive Motor & Cooling Fan**: 
+A hybrid stepper motor installed beneath the central disk controls automated mechanical rotation and orientation adjustments between trials. An internal DC brushless fan motor provides active airflow to prevent overheating during prolonged laboratory sessions.
 
-**Microcontroller Unit**: An ESP32 microcontroller located near the left access panel serves as the central processing hub, managing sensor data acquisition, LED control, and serial communication with PsychoPy.
+**Microcontroller Unit**: 
+An ESP32 microcontroller located near the left access panel serves as the central processing hub, managing sensor data acquisition, LED control, and serial communication with PsychoPy.
 
-**Electromagnets**: Two internal electromagnets are integrated into the assembly to manage physical load constraints and peg retention mechanisms when required by the experimental protocol.
+**Electromagnets**: 
+Two internal electromagnets are integrated into the assembly to manage physical load constraints and peg retention mechanisms when required by the experimental protocol.
 
 Figure 3: Input Transducers (Handgrips)
 
