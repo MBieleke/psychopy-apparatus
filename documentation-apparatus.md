@@ -26,7 +26,6 @@ date: "2026-08-02"
   - 5.2 Step-by-Step Power-Up Sequence & Hardware Verification
 - **6. Official Software Citation**
 
-
 ------------------------------------------------------------------------
 
 ## 1. Introduction
