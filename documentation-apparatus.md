@@ -73,7 +73,7 @@ Figure 2: Lateral View
 **Main Base** 
 Houses the internal electronics while providing a non-magnetic, electrically non-conductive structure that prevents interference with internal magnetic sensors.
 
-**Handgrip Force Transducers** 
+#### **Handgrip Force Transducers** 
 Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in an ergonomic 3D-printed handle and fitted with a transparent 3D-printed adapter at the base to hold the balsa wood peg during motor tasks. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the firmware in 0.1 N unit (tenths of a Newton).
 
 **LED Light Rings** 
