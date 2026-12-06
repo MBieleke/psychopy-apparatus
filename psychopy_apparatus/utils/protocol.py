@@ -27,11 +27,17 @@ Commands (PC -> Client):
   - 0x14 CMD_REED_START: Start reed sensor streaming
   - 0x15 CMD_REED_STOP: Stop reed sensor streaming
 
+Commands (PC -> Server):
+  - 0x03 CMD_FORCE_START: Start force streaming
+  - 0x04 CMD_FORCE_STOP: Stop force streaming
+  - 0x05 CMD_MAGNET: Set right, left, or both magnets
+
 Responses (Client -> PC):
   - 0x80 MSG_ACK: Command acknowledged
   - 0x81 MSG_NACK: Command rejected (with error code)
   - 0x91 DATA_REED: Reed sensor data stream
   - 0x92 DATA_HALL: Hall sensor measurement data
+  - 0x90 DATA_FORCE: Force measurement data
 
 Routing Addresses
 -----------------
@@ -59,6 +65,13 @@ CMD_REED_STOP = 0x15
 # Message types - Commands (PC -> Server)
 CMD_FORCE_START = 0x03
 CMD_FORCE_STOP = 0x04
+CMD_MAGNET = 0x05
+
+MAGNET_CHANNELS = {
+    'right': 0,
+    'left': 1,
+    'both': 2,
+}
 
 # Message types - Responses
 MSG_ACK = 0x80
@@ -409,6 +422,17 @@ def encode_force_start_payload(rate_hz: float, dynamometer: str) -> bytes:
     
     # Pack as little-endian u32 + u8
     return struct.pack('<IB', period_us, device_selector)
+
+
+def encode_magnet_payload(channel: str, state: bool) -> bytes:
+    """Encode a server magnet command as channel(u8) + state(u8)."""
+    channel_lower = channel.lower()
+    if channel_lower not in MAGNET_CHANNELS:
+        raise ValueError(
+            f"Invalid magnet channel '{channel}'. "
+            "Must be 'right', 'left', or 'both'"
+        )
+    return struct.pack('<BB', MAGNET_CHANNELS[channel_lower], 1 if state else 0)
 
 
 def parse_force_data_payload(payload: bytes) -> dict:

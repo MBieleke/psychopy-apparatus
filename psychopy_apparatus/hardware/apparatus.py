@@ -3,10 +3,133 @@ from psychopy import logging, core
 from psychopy.constants import NOT_STARTED, STARTED, FINISHED
 from psychopy.hardware import DeviceManager
 from psychopy.colors import Color
+from dataclasses import dataclass
 import time
 
 from psychopy_apparatus.hardware.apparatusDevice import ApparatusResponse
 from psychopy_apparatus.utils.protocol import DATA_FORCE, DATA_REED
+
+
+@dataclass(frozen=True)
+class MagnetSettings:
+    """Shared thresholds and tolerances for one magnet controller."""
+
+    use_lower: bool
+    lower_threshold: float
+    lower_tolerance: float
+    use_upper: bool
+    upper_threshold: float
+    upper_tolerance: float
+    tolerance_ms: float
+
+    def validate(self) -> None:
+        if not self.use_lower and not self.use_upper:
+            raise ValueError("Enable at least one force boundary.")
+        if self.use_lower and self.lower_tolerance < 0:
+            raise ValueError("Lower tolerance must be zero or greater.")
+        if self.use_upper and self.upper_tolerance < 0:
+            raise ValueError("Upper tolerance must be zero or greater.")
+        if self.tolerance_ms < 0:
+            raise ValueError("Tolerance duration must be zero or greater.")
+        if (
+            self.use_lower
+            and self.use_upper
+            and self.lower_threshold >= self.upper_threshold
+        ):
+            raise ValueError("Lower threshold must be smaller than upper threshold.")
+
+
+@dataclass(frozen=True)
+class MagnetSnapshot:
+    """Result of evaluating one force value against a magnet controller."""
+
+    force: float
+    within_range: bool
+    magnet_on: bool
+    pending_target: bool | None
+    pending_remaining_ms: float
+    transition: str | None
+
+
+class MagnetToleranceController:
+    """Evaluate force thresholds, hysteresis, and transition delay."""
+
+    def __init__(self, settings: MagnetSettings) -> None:
+        settings.validate()
+        self.settings = settings
+        self.magnet_on = False
+        self.pending_target: bool | None = None
+        self.pending_since: float | None = None
+
+    def reset(self) -> None:
+        self.magnet_on = False
+        self.pending_target = None
+        self.pending_since = None
+
+    def _within_base_range(self, force: float) -> bool:
+        if self.settings.use_lower and force < self.settings.lower_threshold:
+            return False
+        if self.settings.use_upper and force > self.settings.upper_threshold:
+            return False
+        return True
+
+    def _within_hold_range(self, force: float) -> bool:
+        if self.settings.use_lower:
+            lower_limit = (
+                self.settings.lower_threshold - self.settings.lower_tolerance
+            )
+            if force < lower_limit:
+                return False
+        if self.settings.use_upper:
+            upper_limit = (
+                self.settings.upper_threshold + self.settings.upper_tolerance
+            )
+            if force > upper_limit:
+                return False
+        return True
+
+    def update(self, force: float, now: float | None = None) -> MagnetSnapshot:
+        if now is None:
+            now = time.monotonic()
+
+        within_range = self._within_base_range(force)
+        desired_state = (
+            self._within_hold_range(force) if self.magnet_on else within_range
+        )
+        transition = None
+
+        if desired_state == self.magnet_on:
+            self.pending_target = None
+            self.pending_since = None
+        elif self.pending_target != desired_state:
+            self.pending_target = desired_state
+            self.pending_since = now
+
+        if self.pending_target is not None and self.pending_since is not None:
+            elapsed_ms = max(0.0, (now - self.pending_since) * 1000.0)
+            if elapsed_ms >= self.settings.tolerance_ms - 1e-9:
+                old_state = self.magnet_on
+                self.magnet_on = self.pending_target
+                self.pending_target = None
+                self.pending_since = None
+                transition = (
+                    f"{'ON' if old_state else 'OFF'} -> "
+                    f"{'ON' if self.magnet_on else 'OFF'}"
+                )
+
+        remaining_ms = 0.0
+        if self.pending_target is not None and self.pending_since is not None:
+            elapsed_ms = max(0.0, (now - self.pending_since) * 1000.0)
+            remaining_ms = max(0.0, self.settings.tolerance_ms - elapsed_ms)
+
+        return MagnetSnapshot(
+            force=force,
+            within_range=within_range,
+            magnet_on=self.magnet_on,
+            pending_target=self.pending_target,
+            pending_remaining_ms=remaining_ms,
+            transition=transition,
+        )
 
 
 def _format_component_log(component: str, action: str, status: str, **fields) -> str:
@@ -201,6 +324,24 @@ class Apparatus(AttributeGetSetMixin):
         # Force measurement state
         self._force_measuring = False
         self._force_start_response_count = 0
+
+        # Magnet control state. White/right force controls the right magnet;
+        # blue/left force controls the left magnet. Both sides share settings.
+        self._magnet_controllers = {}
+        self._magnet_force_source = None
+        self._magnet_force_timeout = 2.5
+        self._magnet_last_source_tokens = {0: None, 1: None}
+        self._magnet_last_sample_at = {0: None, 1: None}
+        self._magnet_failsafe_sent = {0: False, 1: False}
+        self._magnet_controlling = False
+        self.rightMagnet = False
+        self.leftMagnet = False
+        self.rightWithinRange = False
+        self.leftWithinRange = False
+        self.rightMagnetPending = None
+        self.leftMagnetPending = None
+        self.rightMagnetTransitions = []
+        self.leftMagnetTransitions = []
         
         # Reed sensor data (for data output)
         self.reedTimes = []  # List of event timestamps
@@ -305,6 +446,157 @@ class Apparatus(AttributeGetSetMixin):
                 holes=holes_list,
                 hole_count=len(holes_list),
             ))
+        return success
+
+    # ===== Magnet control =====
+
+    def setMagnet(
+        self, channel: str, state: bool, wait_ack: bool = False,
+    ) -> bool:
+        """Set a dynamometer magnet through the shared ApparatusDevice."""
+        success = self._device.setMagnet(channel, state, wait_ack=wait_ack)
+        status = 'ack' if wait_ack and success else 'sent' if success else 'error'
+        log = logging.info if success else logging.error
+        log(_format_component_log(
+            'magnet', 'set', status,
+            channel=channel,
+            state=state,
+            wait_ack=wait_ack,
+        ))
+        return success
+
+    def startMagnetControl(
+        self,
+        settings: MagnetSettings,
+        forceSource=None,
+        forceTimeout: float = 2.5,
+        wait_ack: bool = False,
+    ) -> bool:
+        """Start two-channel threshold control using an existing force source."""
+        settings.validate()
+        if forceTimeout <= 0:
+            raise ValueError("Force timeout must be greater than zero.")
+        if (
+            forceSource is not None
+            and getattr(forceSource, '_force_device_mode', 'both') != 'both'
+        ):
+            raise ValueError("Magnet control requires a Force source in 'both' mode.")
+
+        self._magnet_force_source = forceSource
+        self._magnet_force_timeout = float(forceTimeout)
+        self._magnet_controllers = {
+            0: MagnetToleranceController(settings),
+            1: MagnetToleranceController(settings),
+        }
+        self._magnet_last_source_tokens = {0: None, 1: None}
+        self._magnet_last_sample_at = {0: None, 1: None}
+        self._magnet_failsafe_sent = {0: False, 1: False}
+        self.rightMagnet = False
+        self.leftMagnet = False
+        self.rightWithinRange = False
+        self.leftWithinRange = False
+        self.rightMagnetPending = None
+        self.leftMagnetPending = None
+        self.rightMagnetTransitions = []
+        self.leftMagnetTransitions = []
+
+        success = self.setMagnet('both', False, wait_ack=wait_ack)
+        self._magnet_controlling = success
+        if success:
+            self.status = STARTED
+        return success
+
+    def updateMagnetControl(
+        self,
+        whiteForce=None,
+        blueForce=None,
+        whiteSampleTime=None,
+        blueSampleTime=None,
+        now=None,
+    ) -> dict[int, MagnetSnapshot]:
+        """Update both magnet controllers from a Force source or explicit values."""
+        if not self._magnet_controlling:
+            return {}
+        if now is None:
+            now = time.monotonic()
+
+        source = self._magnet_force_source
+        if source is not None:
+            whiteForce = source.whiteForce
+            blueForce = source.blueForce
+            whiteSampleTime = (
+                source.whiteForceTimestamps[-1]
+                if source.whiteForceTimestamps else None
+            )
+            blueSampleTime = (
+                source.blueForceTimestamps[-1]
+                if source.blueForceTimestamps else None
+            )
+
+        values = {0: whiteForce, 1: blueForce}
+        source_tokens = {0: whiteSampleTime, 1: blueSampleTime}
+        snapshots = {}
+
+        for device_id, controller in self._magnet_controllers.items():
+            token = source_tokens[device_id]
+            if token is not None and token != self._magnet_last_source_tokens[device_id]:
+                self._magnet_last_source_tokens[device_id] = token
+                self._magnet_last_sample_at[device_id] = now
+                self._magnet_failsafe_sent[device_id] = False
+
+            sample_at = self._magnet_last_sample_at[device_id]
+            channel = 'right' if device_id == 0 else 'left'
+            stale = sample_at is None or now - sample_at > self._magnet_force_timeout
+            if stale:
+                if not self._magnet_failsafe_sent[device_id]:
+                    self.setMagnet(channel, False)
+                    self._magnet_failsafe_sent[device_id] = True
+                controller.reset()
+                if device_id == 0:
+                    self.rightMagnet = False
+                    self.rightWithinRange = False
+                    self.rightMagnetPending = None
+                else:
+                    self.leftMagnet = False
+                    self.leftWithinRange = False
+                    self.leftMagnetPending = None
+                continue
+
+            snapshot = controller.update(float(values[device_id]), now)
+            snapshots[device_id] = snapshot
+            if device_id == 0:
+                self.rightMagnet = snapshot.magnet_on
+                self.rightWithinRange = snapshot.within_range
+                self.rightMagnetPending = snapshot.pending_target
+                transitions = self.rightMagnetTransitions
+            else:
+                self.leftMagnet = snapshot.magnet_on
+                self.leftWithinRange = snapshot.within_range
+                self.leftMagnetPending = snapshot.pending_target
+                transitions = self.leftMagnetTransitions
+
+            if snapshot.transition is not None:
+                self.setMagnet(channel, snapshot.magnet_on)
+                transitions.append({
+                    'time': now,
+                    'force': snapshot.force,
+                    'transition': snapshot.transition,
+                    'state': snapshot.magnet_on,
+                })
+
+        return snapshots
+
+    def stopMagnetControl(self, wait_ack: bool = False) -> bool:
+        """Stop threshold control and leave both magnets de-energized."""
+        success = self.setMagnet('both', False, wait_ack=wait_ack)
+        for controller in self._magnet_controllers.values():
+            controller.reset()
+        self._magnet_controlling = False
+        self.rightMagnet = False
+        self.leftMagnet = False
+        self.rightMagnetPending = None
+        self.leftMagnetPending = None
+        self.status = FINISHED
         return success
 
     # ===== DORMANT: Motor control (not yet ported to new protocol) =====

@@ -9,10 +9,10 @@ from psychopy.hardware.base import BaseResponseDevice, BaseResponse
 from psychopy_apparatus.utils.protocol import (
     cobs_encode, cobs_decode, build_message, parse_message,
     encode_led_payload_auto, encode_led_payload_format_a, encode_led_payload_format_b,
-    encode_force_start_payload, parse_force_data_payload,
+    encode_force_start_payload, parse_force_data_payload, encode_magnet_payload,
     encode_reed_start_payload, parse_reed_data_payload,
     CMD_LED_SET_N, CMD_LED_SHOW, CMD_HOLE_START, CMD_HOLE_STOP, CMD_REED_START, CMD_REED_STOP,
-    CMD_FORCE_START, CMD_FORCE_STOP,
+    CMD_FORCE_START, CMD_FORCE_STOP, CMD_MAGNET,
     MSG_ACK, MSG_NACK, DATA_REED, DATA_HALL, DATA_FORCE,
     ADDR_PC, ADDR_CLIENT, ADDR_SERVER,
     ERR_BAD_LEN, ERR_BAD_MSG, ERR_BAD_PAYLOAD
@@ -248,7 +248,7 @@ class ApparatusDevice(BaseResponseDevice, aliases=["apparatus"]):
                 parts.append(f"{key}={value}")
         return '  '.join(parts)
 
-    def __init__(self, port, baudrate=115200, simulate=False, debug=False, ack_timeout=5.0,
+    def __init__(self, port, baudrate=921600, simulate=False, debug=False, ack_timeout=5.0,
                  startup_delay=4.0, **kwargs):
         """
         Initialize the ApparatusDevice.
@@ -258,7 +258,7 @@ class ApparatusDevice(BaseResponseDevice, aliases=["apparatus"]):
         port : str
             Serial port to which the apparatus is connected (e.g., 'COM6' on Windows).
         baudrate : int
-            Serial communication baud rate (default: 115200).
+            Serial communication baud rate (default: 921600).
         simulate : bool
             If True, simulate the device without actual hardware connection.
         debug : bool
@@ -290,6 +290,7 @@ class ApparatusDevice(BaseResponseDevice, aliases=["apparatus"]):
         self._rate_limit_interval = 0.02
         self._rate_limit_led_interval = 0.0
         self._rate_limit_force_interval = 0.0
+        self._rate_limit_magnet_interval = 0.0
         self._rate_limit_reed_interval = 0.0
 
         if not self._simulate:
@@ -348,6 +349,8 @@ class ApparatusDevice(BaseResponseDevice, aliases=["apparatus"]):
             return self._rate_limit_led_interval
         if msg_type in (CMD_FORCE_START, CMD_FORCE_STOP):
             return self._rate_limit_force_interval
+        if msg_type == CMD_MAGNET:
+            return self._rate_limit_magnet_interval
         if msg_type in (CMD_REED_START, CMD_REED_STOP):
             return self._rate_limit_reed_interval
         return self._rate_limit_interval
@@ -372,6 +375,7 @@ class ApparatusDevice(BaseResponseDevice, aliases=["apparatus"]):
             CMD_REED_STOP: 'CMD_REED_STOP',
             CMD_FORCE_START: 'CMD_FORCE_START',
             CMD_FORCE_STOP: 'CMD_FORCE_STOP',
+            CMD_MAGNET: 'CMD_MAGNET',
         }
         return msg_names.get(msg_type, f'0x{msg_type:02X}')
 
@@ -673,6 +677,20 @@ class ApparatusDevice(BaseResponseDevice, aliases=["apparatus"]):
         if wait_ack:
             return self._wait_for_ack(seq)
         
+        return True
+
+    # ===== Magnet Control Methods =====
+
+    def setMagnet(
+        self, channel: str, state: bool, wait_ack: bool = False,
+    ) -> bool:
+        """Set the right, left, or both dynamometer magnets."""
+        payload = encode_magnet_payload(channel, state)
+        seq = self._send_message(CMD_MAGNET, payload, dst=ADDR_SERVER)
+
+        if wait_ack:
+            return self._wait_for_ack(seq)
+
         return True
 
     def startReedMeasurement(self, rate_hz: float, wait_ack: bool = False) -> bool:

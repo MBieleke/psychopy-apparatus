@@ -422,8 +422,8 @@ class ServerControlUI:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="UI for Apparatus server control.")
-    parser.add_argument("port", nargs="?", default="COM6")
-    parser.add_argument("--baudrate", type=int, default=115200)
+    parser.add_argument("port", nargs="?", default="COM3")
+    parser.add_argument("--baudrate", type=int, default=921600)
     args = parser.parse_args()
 
     root = tk.Tk()

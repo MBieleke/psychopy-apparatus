@@ -489,7 +489,7 @@ def main():
   # LED control (automatic when using LED arguments)
   python test_light.py COM6 --holes 1,5 --color 255,0,0          # Holes 1,5 → red
   python test_light.py COM6 --holes 0,1,2 --colors 255,0,0 0,255,0 0,0,255  # Different colors
-  python test_light.py COM6 --holes 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 --color 0,0,0  # Clear all
+  python test_light.py COM3 --holes 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 --color 0,0,0  # Clear all
   
   # Test suite (automatic when no LED arguments)
   python test_light.py COM6
