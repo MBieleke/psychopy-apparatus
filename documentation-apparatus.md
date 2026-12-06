@@ -9,24 +9,28 @@ date: "2026-08-02"
 
 - **1. Introduction and Fundamentals**
   - 1.1 System Purpose and High-Level Description
+
 - **2. External Physical Specifications & Component Inventory**
   - 2.1 Chassis Dimensions and Materials
   - 2.2 Component Functionality Overview
-  - 2.3 Peripheral Inventory and Out-of-the-Box Checklist
+  - 2.3 Peripheral Inventory and Checklist
   - 2.4 Hardware Component Technical Specifications
+
 - **3. System Architecture & Hardware Foundations**
   - 3.1 High-Level Architecture (USB Control)
   - 3.2 Hardware Pinout & Component Mapping
+
 - **4. Software Installation & Environment Setup**
   - 4.1 USB-to-Serial Driver Installation (CP210x)
   - 4.2 PsychoPy Environment & Version Constraints
   - 4.3 Serial Connection Mapping
+
 - **5. First-Time Operation Guide**
   - 5.1 Environmental & Pre-Run Requirements
   - 5.2 Step-by-Step Power-Up Sequence
 
 ---
----
+
 
 
 ## 1. Introduction
@@ -39,25 +43,18 @@ The Apparatus is a custom-built rotating pegboard equipped with 20 holes arrange
 
 This versatile experimental setup allows for the continuous manipulation of multiple independent variables. Operating within an open-source programming architecture, the entire ecosystem can be programmed freely to accommodate complex physical and cognitive effort protocols.
 
----
+
 ------------------------------------------------------------------------
 
 ## 2. External Physical Specifications
 
 ### 2.1 Chassis Dimensions and Materials
 
-The Apparatus is constructed within a solid, custom-made wood case designed specifically for desktop laboratory deployment. The panels and outer case are precision-cut from clear wood, creating a stable, non-magnetic, and electrically non-conductive frame with a smooth, low-friction top surface that allows the central disk to spin smoothly.
+The Apparatus is constructed within a solid, custom-made wood case designed specifically for desktop laboratory deployment. Its precision-cut clear wood panels provide a stable, rigid enclosure with a smooth top surface that allows the central turntable to spin freely.
 
-- **Total Outer Panel Dimensions**: 90 cm × 90 cm × 21 cm
-- **Total Weight (with handgrips attached)**: 16.2 kg
-- **Base Weight (without handgrips)**: 15.2 kg
-- **Wood Panel Thickness**: 1 cm
-- **Rotator Spin Disk Diameter**: 70 cm
-- **Outer Hole Diameter**: 5 cm
-- **Built-In Speaker Diameter**: 9.5 cm
-- **Access Doors Location**: Small access panel on the right lateral side; large access panel on the left lateral side
-- **Primary Materials**: Natural clear wood face panels integrated with internal mechanical components and flush-mounted electrical sensor housings.
-- **Power Supply Architecture**: The rotating turntable electronics (ESP32 Client and 160 WS2812 LEDs) are powered independently by an internal rechargeable power bank mounted beneath the disk to allow free rotation. The stationary base logic (ESP32 Server) receives power via the USB data connection from the PC, while high-power internal components (12 V DC cooling fan and stepper motor) are powered via a wall power adapter.
+**Macro Dimensions**: 90 cm × 90 cm × 21 cm outer enclosure; 70 cm rotating disk diameter; 5 cm outer hole diameter; 10 cm speaker aperture.
+
+**Power Supply Architecture**: The rotating turntable electronics (ESP32 Client and LED rings) are powered independently by an internal rechargeable power bank mounted beneath the disk to allow unrestricted rotation. The stationary base logic (ESP32 Server) receives power via the USB data connection from the PC, while high-power internal components (cooling fan and stepper motor) are powered via wall power adapter.
 
 
 Figure 1: Full Frontal View
@@ -69,15 +66,21 @@ Figure 2: Lateral View
 <img src="images/Lateral-view%20Panel.png" width="480"/>
 
 
-### 2.2 Component Functionality
+### 2.2 Component Functionality Overview
 
-- **Main Base & Wooden Enclosure**: Provides a rigid, non-magnetic, and electrically non-conductive foundation that houses the internal electronics while preventing signal interference with the magnetic sensors.
-- **Handgrip Force Transducers**: Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in a custom 3D-printed handle and fitted with a transparent 3D-printed adapter at the base to hold the balsa wood peg during motor tasks. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the firmware in **0.1 N units** (tenths of a Newton).
-- **LED Light Rings**: Twenty individual addressable RGB LED rings surround the concentric matrix of holes (12 outer holes and 8 inner holes). Each ring is programmed directly from PsychoPy using standard **RGB color values** (e.g., Green: `0, 255, 0`; Blue: `0, 0, 255`) to deliver dynamic visual cues.
-- **Speaker**: Mounted flush on the top surface of the chassis, the speaker generates specific sine-wave tones directly from the hardware layer to provide real-time auditory feedback (for example, emitting a **440 Hz tone** when grip force is too low and an **880 Hz tone** when force is too high).
-- **Drive Motor & Cooling Fan**: A hybrid stepper motor installed beneath the central disk controls automated mechanical rotation and orientation adjustments between trials. An internal DC brushless fan motor provides active airflow to prevent overheating during prolonged laboratory sessions.
-- **Microcontroller Unit**: An ESP32 microcontroller located near the left access panel serves as the central processing hub, managing sensor data acquisition, LED control, and serial communication with PsychoPy.
-- **Electromagnets**: Two internal electromagnets are integrated into the assembly to manage physical load constraints and peg retention mechanisms when required by the experimental protocol.
+**Main Base & Wooden Enclosure**: Houses the internal electronics while providing a non-magnetic, electrically non-conductive structure that prevents interference with internal magnetic sensors.
+
+**Handgrip Force Transducers**: Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in an ergonomic 3D-printed handle and fitted with a transparent 3D-printed adapter at the base to hold the balsa wood peg during motor tasks. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the firmware in 0.1 N unit (tenths of a Newton).
+
+**LED Light Rings**: Twenty individual addressable RGB LED rings surround the concentric matrix of holes (12 outer holes and 8 inner holes). Each ring is programmed directly from PsychoPy using standard RGB color values (e.g., Green: `0, 255, 0`; Blue: `0, 0, 255`) to deliver dynamic visual cues.
+
+**Built-In Acoustic Speaker**: Mounted flush on the top surface of the chassis, the speaker generates specific sine-wave tones directly from the hardware layer to provide real-time auditory feedback (for example, emitting a 440 Hz tone when grip force is too low and an 880 Hz tone when force is too high).
+
+**Drive Motor & Cooling Fan**: A hybrid stepper motor installed beneath the central disk controls automated mechanical rotation and orientation adjustments between trials. An internal DC brushless fan motor provides active airflow to prevent overheating during prolonged laboratory sessions.
+
+**Microcontroller Unit**: An ESP32 microcontroller located near the left access panel serves as the central processing hub, managing sensor data acquisition, LED control, and serial communication with PsychoPy.
+
+**Electromagnets**: Two internal electromagnets are integrated into the assembly to manage physical load constraints and peg retention mechanisms when required by the experimental protocol.
 
 Figure 3: Input Transducers (Handgrips)
 
@@ -88,21 +91,21 @@ Figure 4: External Force Transducers
 <img src="images/Single%20grip.png" width="470"/>
 
 
+### 2.3 Out-of-the-Box Component Checklist
 
-### 2.3 Peripheral Inventory and Checklist
+Before setting up the software, verify that all external hardware items are present:
 
-Before setting up the software, ensure all external hardware components are present:
+[ ] **1x Main Wooden Apparatus Unit**
+[ ] **1x White Handgrip Dynamometer** (Left / Device ID 0) with handle and transparent peg adapter
+[ ] **1x Blue Handgrip Dynamometer** (Right / Device ID 1) with handle and transparent peg adapter
+[ ] **1x Set of Balsa Wood Magnetic Pegs** (20 units, each with an embedded magnet at one end)
+[ ] **2x to 4x Handgrip Connection Cables** (USB / Vernier Analog Sensor Extension EXT-BTA)
+[ ] **1x Main Serial-to-USB Data Cable** (Micro-USB to USB-A)
 
-- [ ] **1x Main Wooden Apparatus Unit** (90 cm × 90 cm × 21 cm; 15.2 kg base weight)
-- [ ] **1x White Handgrip Dynamometer** (Left / Device ID 0) with custom 3D-printed handle and transparent peg adapter
-- [ ] **1x Blue Handgrip Dynamometer** (Right / Device ID 1) with custom 3D-printed handle and transparent peg adapter
-- [ ] **1x Set of Balsa Wood Magnetic Pegs** (20 units, featuring an embedded magnet at one end)
-- [ ] **2x to 4x Connection Cables** (276 cm length; USB termination / Vernier Analog Sensor Extension EXT-BTA)
-- [ ] **1x Main Serial-to-USB Data Cable** (Micro-USB to USB-A) connecting the internal Server to the PC
 
-### 2.4 Hardware Component Technical Specifications
+### 2.4 Technical Specifications
 
-#### 2.4.1 Main Wooden Base & Enclosure
+#### 2.4.1 Base
 
 | Specification | Value / Details |
 | :--- | :--- |
@@ -112,7 +115,7 @@ Before setting up the software, ensure all external hardware components are pres
 | **Access Panels** | Small panel (right lateral side); Large panel (left lateral side) |
 | **Physical Properties** | Non-magnetic, electrically non-conductive, high rigidity, low-friction surface |
 
-#### 2.4.2 Handgrip Dynamometers & Assembly
+#### 2.4.2 Handgrip Dynamometers
 
 | Specification | Value / Details |
 | :--- | :--- |
@@ -137,7 +140,7 @@ Before setting up the software, ensure all external hardware components are pres
 | **Transparent 3D Adapter** | 2 | `[TBD]` | `[TBD]` | Custom university print |
 | **Grip Magnets** | 2 | `[TBD]` | Length: `[TBD]` | Brand: `[TBD]` / Model: `[TBD]` |
 
-#### 2.4.4 LED Illumination System
+#### 2.4.4 LED System
 
 | Specification | Value / Details |
 | :--- | :--- |
@@ -150,7 +153,7 @@ Before setting up the software, ensure all external hardware components are pres
 | **Second Ring Diameter** | 3.82 cm (calculated from 12 cm perimeter) |
 | **Third Ring Dimensions** | 3 cm outer width; 2 cm inner width |
 
-#### 2.4.5 Acoustic Speaker
+#### 2.4.5 Speaker
 
 | Specification | Value / Details |
 | :--- | :--- |
@@ -159,7 +162,7 @@ Before setting up the software, ensure all external hardware components are pres
 | **Dimensions** | 9.5 cm width (10 cm exterior grille aperture) |
 | **Power & Impedance** | 30 W (Rated) / 50 W (Maximum) at 4 Ohm |
 
-#### 2.4.6 Stepper Drive Motor & Cooling Fan
+#### 2.4.6 Motor & Cooling Fan
 
 | Component | Manufacturer & Model | Type | Weight | Electrical Specs | Mechanical Specs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -167,7 +170,6 @@ Before setting up the software, ensure all external hardware components are pres
 | **Cooling Fan** (1x) | Minebea Co., Ltd. `BG0903-B047-VTS` | DC Brushless Fan | 0.24 kg | 12 V DC / 2.1 A | Active enclosure cooling |
 
 
-markdown
 #### 2.4.7 Microcontroller & Electromagnets
 
 | Component | Quantity | Manufacturer & Model | Location / Electrical Specs |
@@ -189,7 +191,7 @@ The system operates under a streamlined Direct USB Control topology:
 - **Inter-device Communication**: The ESP32 Server and ESP32 Client communicate wirelessly using the **ESP-NOW (WiFi)** protocol.
 - **PC Integration**: The ESP32 Server establishes a direct Serial USB connection with the experimental computer. PsychoPy interacts exclusively with the Server via this serial interface to log data and dispatch high-level control commands.
 
-### 3.2 Hardware Pinout & Component Mapping
+### 3.2 Hardware Pinout & Mapping
 
 #### 3.2.1 ESP32 Client Configuration
 
@@ -229,7 +231,7 @@ The Server microcontroller acts as the central hub inside the stationary base, m
 
 - **`0x48`**: ADS1115 Force Analog-to-Digital Converter (ADC). Amplifies and processes analog handgrip pressure into digital values (0.1 N units) for PsychoPy.
 
-> 🔒 **Architecture Verification & Safety Note:** The internal electronic components are verified programmatically via firmware execution registry and direct I2C bus addressing (`0x48`, `0x21`). To preserve chassis structural integrity and maintain factory calibration curves of the isometric load cells, internal physical inspection is restricted. Components marked as *Unused* remain compiled in the firmware codebase for future experimental paradigms but do not transmit data during current protocols.
+> **Safety Note:** The internal electronic components are verified programmatically via firmware execution registry and direct I2C bus addressing (`0x48`, `0x21`). To preserve chassis structural integrity and maintain factory calibration curves of the isometric load cells, internal physical inspection is restricted. Components marked as *Unused* remain compiled in the firmware codebase for future experimental paradigms but do not transmit data during current protocols.
 
 ---
 
@@ -293,7 +295,7 @@ Valid incoming signals are encapsulated into an `ApparatusResponse` object, expo
 
 ## 5. First-Time Operation Guide
 
-### 5.1 Environmental & Pre-Run Requirements
+### 5.1 Pre-Run Requirements
 
 - **Ambient Lighting**: Operate the apparatus in a **brightly lit room** to standardize visual color perception across participants and prevent glare on the flush-mounted LED rings.
 
@@ -307,21 +309,33 @@ To avoid port synchronization errors or packet drops during initialization, stri
 4. **Boot Wait-Time**: Wait a mandatory **4 seconds** before opening any software. This allows the ESP32 Server to stabilize its wireless ESP-NOW link with the Client and clear startup noise.
 5. **Software Execution**: Open **PsychoPy 2025.1.1** and launch your experimental protocol script.
 
-#### Quick Hardware Verification
+#### Quick Hardware Verification (`test_led.py`)
 
-To verify that the serial connection and force sensors are communicating properly, run the following test snippet in Python:
+Before launching PsychoPy, you can verify that the serial connection, wireless ESP-NOW link, and LED rings are functioning properly using the built-in diagnostic script `test_led.py` included in the repository.
 
-```python
-from psychopy_apparatus import ApparatusDevice
+1. **Install Dependency**: Ensure `pyserial` is installed in your Python environment:
+   ```bash
+   pip install pyserial
+   ```
 
-# Replace 'COM3' with your assigned Windows COM port
-device = ApparatusDevice(port="COM3") 
+2. **Run Full Automated Test Suite** (replace `COM3` with your assigned Windows port):
+   ```bash
+   python test_led.py COM3
+   ```
+   *This runs 10 automated checks, illuminating single holes, rainbow patterns, and clearing all LEDs.*
 
-# Test reading real-time force values (in 0.1 N units)
-print("Left (White) Force:", device.whiteForce)
-print("Right (Blue) Force:", device.blueForce)
+3. **Run Custom Quick Tests**:
+   ```bash
+   # Turn on holes 1 and 5 in Red (RGB: 255,0,0)
+   python test_led.py COM3 --holes 1,5 --color 255,0,0
 
-# [TBD: Insert exact LED control command from apparatus.py once mapped]
+   # Clear / turn off all LEDs (indices 0 to 20)
+   python test_led.py COM3 --holes 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20 --color 0,0,0
+   ```
+
+> **Note on Hole Indexing:** While the physical pegboard features 20 holes (12 outer, 8 inner), the firmware protocol addresses 21 index positions (`0` through `20`).
+
+
 ```
 
 
