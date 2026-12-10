@@ -47,6 +47,8 @@ This versatile experimental setup allows for the continuous manipulation of mult
 
 The Apparatus is constructed within a solid, custom-made wood case designed specifically for desktop laboratory deployment. Its precision-cut clear wood panels provide a stable, rigid enclosure with a smooth top surface that allows the central turntable to spin freely.
 
+**_comment tina_**: *reads like marketing and what is a desktop experiment?. necessary information is light wood and that the platform containing the holes is rotatable, the holes are made out of (i don't kno material) but the are 3D printed, diameter of single holes and peg would be interesting to*
+
 #### **Dimensions**:
 
 90 cm × 90 cm × 21 cm outer enclosure; 70 cm rotating disk diameter; 5 cm outer hole diameter; 10 cm speaker aperture.
@@ -54,6 +56,8 @@ The Apparatus is constructed within a solid, custom-made wood case designed spec
 #### **Power Supply**:
 
 The rotating turntable electronics (ESP32 Client and LED rings) are powered independently by an internal rechargeable power bank mounted beneath the disk to allow unrestricted rotation. The stationary base logic (ESP32 Server) receives power via the USB data connection from the PC, while high-power internal components (cooling fan and stepper motor) are powered via wall power adapter.
+
+**_comment tina_**:*is base logic a standalone term? because we used the terms server and client to distinguish between esps. there are normally the same but due to their functionality, they own different codes which makes them to client and server.*
 
 Figure 1: Lateral View
 
@@ -65,9 +69,12 @@ Figure 1: Lateral View
 
 Houses the internal electronics while providing a non-magnetic, electrically non-conductive structure that prevents interference with internal magnetic sensors.
 
+**_comment Tina:_** *i do not understand this phrase above. can you make the point more clearly, is that important that it is non-magnetic? why is this especially important? i guess it is important because of the magnetic reed sensors in the holes ?*
+
 #### **Handgrip Force Transducers**
 
 Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in an ergonomic 3D-printed handle and fitted with a transparent 3D-printed adapter at the base to hold the balsa wood peg during motor tasks. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the firmware in 0.1 N unit (tenths of a Newton).
+**_comment Tina:_** *the firmware is a new term. but you mean by this the code run on the server, right? you may find a solution to make clear what you want to address to not confuse the reader, maybe define at the top that the firmware means the code running on the server and client in the apparatus?* 
 
 #### **LED Light Rings**
 
@@ -77,6 +84,8 @@ Twenty individual addressable RGB LED rings surround the concentric matrix of ho
 
 Mounted flush on the top surface of the chassis, the speaker generates specific sine-wave tones directly from the hardware layer to provide real-time auditory feedback (for example, emitting a 440 Hz tone when grip force is too low and an 880 Hz tone when force is too high).
 
+**_comment Tina:_** *so far the tone is not generated through the microphone but mustafa and chunpo are working on it. please double check with them whether the hardware itself produces the sine wave tone or whether this is done by the psychopy software to be sure write: teh speaker delivers specific sine-wave tones to provide real-time auditory feedback (...)*
+
 #### **Motor & Cooling Fan**
 
 A hybrid stepper motor installed beneath the central disk controls automated mechanical rotation and orientation adjustments between trials. An internal DC brushless fan motor provides active airflow to prevent overheating during prolonged laboratory sessions.
@@ -84,10 +93,13 @@ A hybrid stepper motor installed beneath the central disk controls automated mec
 #### **Microcontroller Unit**
 
 An ESP32 microcontroller located near the left access panel serves as the central processing hub, managing sensor data acquisition, LED control, and serial communication with PsychoPy.
+**_comment Tina:_** *specify server, see comment on stringent wording* 
 
 #### **Electromagnets**
 
 Two internal electromagnets are integrated into the assembly to manage physical load constraints and peg retention mechanisms when required by the experimental protocol.
+
+**_comment Tina:_** *again assembly is a new term. do you mean the " ergonomic 3D-printed handle" from the handgrip transducers above maybe?, below you describe it handle and transparent peg adapter*
 
 Figure 2: Input Transducers (Handgrips)
 
@@ -216,7 +228,7 @@ The Client microcontroller manages visual feedback (LEDs) and primary input sens
 
 #### Client I2C Device Addresses
 
-- **`0x0C`**: Hall Sensor (Active)
+- **`0x0C`**: Hall Sensor (Active) **_comment Tina_**: *thought that hall sensors are inactive*
 - **`0x21`**, **`0x23`**, **`0x25`**: PCF8574 I/O Expanders 0, 1, and 2 (Active — detect magnetic peg insertion across the 20 holes).
 - **`0x20, 0x22, 0x24, 0x26`**: Sub-hole selectors 0 to 3 (Physically present but software-unused).
 
@@ -263,14 +275,14 @@ The ESP32 Server communicates with the PC via a Silicon Labs CP210x USB-to-UART 
 
 Due to a known upstream issue in the PsychoPy software framework, strict version control must be enforced to ensure plugin compatibility.
 
-- **The PsychoPy Bug**: PsychoPy releases after version **2025.1.1** contain a critical Plugin Manager bug that prevents the custom apparatus components from loading correctly.
+- **The PsychoPy Bug**: PsychoPy releases after version **2025.1.1** contain a critical Plugin Manager bug that prevents the custom apparatus components from loading correctly. **_comment Tina:_** *ask mustafa azizi whether this is still up to date.*
 - **Required Version**: The experimental setup must be deployed exclusively on **PsychoPy 2025.1.1**. Do not update the software past this release unless a patch is explicitly pushed to the main repository.
 
 #### 4.2.1 Installing the Apparatus Plugin
 
 1.  Open **PsychoPy 2025.1.1** on Windows.
 2.  Navigate to the **Tools** menu and open the **Plugin Manager**.
-3.  Search for `psychopy-apparatus` or manually load the local source folder to register `ApparatusForce`, `ApparatusLED`, and `ApparatusReed` into your Builder palette.
+3.  Search for `psychopy-apparatus` or manually load the local source folder to register `ApparatusForce`, `ApparatusLED`, and `ApparatusReed` into your Builder palette. **_comment Tina:_** *add new component ApparatusMagnet --> ask programmers for name again*
 
 ### 4.3 Serial Connection
 
