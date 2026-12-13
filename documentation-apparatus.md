@@ -35,7 +35,7 @@ date: "2026-08-02"
 
 **What is the Apparatus?**
 
-The Apparatus is a custom-built rotating pegboard equipped with 20 holes arranged in two evenly spaced concentric circles—an outer circle of 12 holes and an inner circle of 8 holes. Each hole features an integrated LED light ring and a magnetic sensor, controlled directly within the PsychoPy framework via a custom plugin. In addition to dynamic visual stimuli, the system delivers real-time auditory feedback through a built-in internal speaker.
+The Apparatus is a custom-built rotating pegboard equipped with 20 holes arranged in two evenly spaced concentric circles—an outer circle of 12 holes and an inner circle of 8 holes. Each hole features an integrated LED light ring and a magnetic sensor, controlled directly within the PsychoPy framework via a custom plugin. In addition to dynamic visual stimuli, the system can deliver real-time auditory feedback through a built-in internal speaker.
 
 This versatile experimental setup allows for the continuous manipulation of multiple independent variables. Operating within an open-source programming architecture, the entire ecosystem can be programmed freely to accommodate complex physical and cognitive effort protocols.
 
@@ -55,7 +55,8 @@ The Apparatus is constructed within a solid, custom-made wood case designed spec
 
 #### **Power Supply**:
 
-The rotating turntable electronics (ESP32 Client and LED rings) are powered independently by an internal rechargeable power bank mounted beneath the disk to allow unrestricted rotation. The stationary base logic (ESP32 Server) receives power via the USB data connection from the PC, while high-power internal components (cooling fan and stepper motor) are powered via wall power adapter.
+The apparatus does **not** contain an internal battery or power supply. Primary system logic and LEDs are powered directly with **5 V via the USB connection** from the workstation, while an **optional external 12 V DC power supply** is connected to power the electromagnets when required by the experimental protocol.
+
 
 **_comment tina_**:*is base logic a standalone term? because we used the terms server and client to distinguish between esps. there are normally the same but due to their functionality, they own different codes which makes them to client and server.*
 
@@ -116,8 +117,8 @@ Before setting up the software, verify that all external hardware items are pres
 - [ ] **1x Main Wooden Apparatus Unit**
 - [ ] **1x White Handgrip Dynamometer** (Left / Device ID 0) with handle and transparent peg adapter
 - [ ] **1x Blue Handgrip Dynamometer** (Right / Device ID 1) with handle and transparent peg adapter
-- [ ] **1x Set of Balsa Wood Magnetic Pegs** (20 units, each with an embedded magnet at one end)
-- [ ] **2x to 4x Handgrip Connection Cables** (USB / Vernier Analog Sensor Extension EXT-BTA)
+- [ ] **1x Set of Balsa Wood Magnetic Pegs** (2 units, each with an embedded magnet at one end)
+- [ ] **2x Handgrip Connection Cables** (USB / Vernier Analog Sensor Extension EXT-BTA)
 - [ ] **1x Main Serial-to-USB Data Cable** (Micro-USB to USB-A)
 
 ### 2.4 Technical Specifications
@@ -147,32 +148,31 @@ Figure 4: Lateral View with Dimensions
 | **Operational Force Range** | 0 - 600 N |
 | **Maximum Safe Force** | 850 N (without damage) |
 | **Force Resolution** | 0.2159 N (Firmware processes values in 0.1 N units) |
-| **PC Interface & Cables** | USB (1 per grip); 276 cm cable length (2–4 cables with EXT-BTA extension) |
-| **Internal Wiring** | 2 brown wires (to magnets); 1 black wire (to grip); 1 white 5-wire cable (REF1, AIN1, 5V, GND) |
-| **Assembly Size (with handle)** | 32.5 cm (length) × 10 cm (width) |
-| **Assembly Size (no handle)** | 32 cm (length) × 4.5 cm (width) |
-| **Length (no 3D adapter)** | 19 cm |
+| **PC Interface & Cables** | USB (1 per grip); 276 cm cable length (2 cables with EXT-BTA extension) |
+| **Internal Wiring** | 2 wires (to magnets); 1 wire (to grip); 1 5-wire cable (REF1, AIN1, 5V, GND) |
+| **Assembly Size (with handle and transparent case)** | 32.5 cm (length) × 10 cm (width) |
+| **Length (without 3D adapter)** | 19 cm |
 
-#### 2.4.3 Handgrip Sub-Components
+#### 2.4.3 Handgrip Sub-Components (3D-Printed Parts & Magnets)
 
 | Component | Quantity | Material | Dimensions | Manufacturer / Model |
-|:---|:---|:---|:---|:---|
-| **White 3D-Printed Handle** | 2 | `[TBD]` | `[TBD]` | Custom university print |
-| **Transparent 3D Adapter** | 2 | `[TBD]` | `[TBD]` | Custom university print |
-| **Grip Magnets** | 2 | `[TBD]` | Length: `[TBD]` | Brand: `[TBD]` / Model: `[TBD]` |
+| :--- | :--- | :--- | :--- | :--- |
+| **White 3D-Printed Handle** | 2 | PETG / PLA | Custom ergonomic fit = 19 cm| Custom university 3D print |
+| **Transparent 3D Adapter** | 2 | PETG / PLA | Custom peg-mount fit = 8.5 cm| Custom university 3D print |
+| **Grip Magnets** | 2 | Permanent magnet | `[Measure length if needed]` | Standard commercial component (unspecified) |
 
-#### 2.4.4 LED System
+#### 2.4.4 LED Illumination System
 
 | Specification | Value / Details |
-|:---|:---|
-| **Manufacturer** | `[TBD]` |
+| :--- | :--- |
+| **Manufacturer** | Standard commercial WS2812 strip (unspecified) |
 | **Model & Type** | WS2812 Addressable RGB LED Strip |
 | **Quantity** | 160 LEDs total (8 LEDs per hole across 20 holes: 12 outer, 8 inner) |
-| **Power Requirements** | 5 V / 60 mA per LED |
-| **Ring Housing Material** | `[TBD]` |
-| **Outer Ring Dimensions** | 4.5 cm outer width; 2.5 cm inner width (1 cm wall thickness) |
-| **Second Ring Diameter** | 3.82 cm (calculated from 12 cm perimeter) |
-| **Third Ring Dimensions** | 3 cm outer width; 2 cm inner width |
+| **Power Requirements** | 5 V (via USB) / 60 mA max per LED |
+| **Ring Holder Material** | POM (Polyoxymethylene — precision-machined white rings) |
+| **Outer Ring Diameter from Holder** | 4.5 cm outer width; 2.5 cm inner width (1 cm wall thickness) |
+| **Second Ring Diameter from Holder** | 3.82 cm (calculated from 12 cm perimeter) |
+| **Third Ring Dimensions from Holder** | 3 cm outer width; 2 cm inner width |
 
 #### 2.4.5 Speaker
 
@@ -180,22 +180,25 @@ Figure 4: Lateral View with Dimensions
 |:-------------------------|:----------------------------------------------|
 | **Manufacturer & Model** | Visaton FRS 8                                 |
 | **Quantity & Weight**    | 1 unit / 0.28 kg                              |
-| **Dimensions**           | 9.5 cm width (10 cm exterior grille aperture) |
+| **Dimensions**           | 9.5 cm width                                  |
 | **Power & Impedance**    | 30 W (Rated) / 50 W (Maximum) at 4 Ohm        |
 
 #### 2.4.6 Motor & Cooling Fan
 
 | Component | Manufacturer & Model | Type | Weight | Electrical Specs | Mechanical Specs |
 |:---|:---|:---|:---|:---|:---|
-| **Drive Motor** (1x) | Nanotec-Munich `ST4118M1804-B` | Hybrid Stepper | 0.24 kg | 2 V / 1.8 A / 1.85 mH | 1.8°/step; 0.28 N·m torque; 300–400 rpm (377.25 nominal); 0.38 cm length\* |
+| **Drive Motor** (1x) | Nanotec-Munich `ST4118M1804-B` | Hybrid Stepper | 0.24 kg | 2 V / 1.8 A / 1.85 mH | 1.8°/step; 0.28 N·m torque; 300–400 rpm (377.25 nominal); 0.38 cm length |
 | **Cooling Fan** (1x) | Minebea Co., Ltd. `BG0903-B047-VTS` | DC Brushless Fan | 0.24 kg | 12 V DC / 2.1 A | Active enclosure cooling |
 
 #### 2.4.7 Microcontroller & Electromagnets
 
+#### 2.4.7 Microcontroller & Electromagnets
+
 | Component | Quantity | Manufacturer & Model | Location / Electrical Specs |
-|:---|:---|:---|:---|
-| **Microcontroller** | 1 (Server) | BerryBase NMCU - ESP32-WROOM-32E | Left lateral side inside enclosure |
-| **Electromagnets** | 2 | Brand: `[TBD]` / Model: `[TBD]` | Voltage: `[TBD]` / Weight: `[TBD]` |
+| :--- | :--- | :--- | :--- |
+| **Microcontroller** | 1 (Server) | BerryBase NMCU - ESP32-WROOM-32E | Left lateral side inside enclosure (5 V USB powered) |
+| **Electromagnets** | 2 | Standard commercial electromagnets (unspecified) | 12 V DC (powered via optional external power supply) |
+
 
 ------------------------------------------------------------------------
 
@@ -316,7 +319,7 @@ Valid incoming signals are encapsulated into an `ApparatusResponse` object, expo
 
 ### 5.1 Pre-Run Requirements
 
-- **Ambient Lighting**: Operate the apparatus in a brightly lit room to standardize visual color perception across participants and prevent glare on the flush-mounted LED rings.
+**Ambient Lighting**: Operate the apparatus in a brightly lit room to standardize visual color perception across participants and prevent glare on the flush-mounted LED rings.
 
 ### 5.2 Step-by-Step Power-Up Sequence & Verification
 
