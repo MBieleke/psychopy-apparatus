@@ -53,7 +53,7 @@ The Apparatus is built inside a custom-made enclosure crafted from light-colored
 * **Outer Wooden Enclosure**: 90 cm × 90 cm × 21 cm
 * **Rotating Platform Diameter**: 70 cm
 * **Single Hole Diameter**: 5 cm (outer ring boundary) / 2.5 cm (inner hole opening)
-* **Balsa Wood Peg Dimensions**: `[TBD: insert peg length × diameter]`
+* **Balsa Wood Peg Dimensions**: ~8.0 cm (length) × ~2.0 cm (diameter)
 * **Speaker Aperture**: 10 cm
 
 #### **Power Supply**
@@ -66,10 +66,10 @@ Figure 1: Lateral View
 ### 2.2 Component Functionality
 
 #### **Main Base**
-Houses the internal electronics and provides structural support. Because the wood enclosure is **non-magnetic and electrically non-conductive**, it prevents magnetic distortion or false triggers on the magnetic reed sensors embedded beneath each of the 20 holes, while insulating the internal wiring.
+Houses the internal electronics and provides structural support. Because the wood enclosure is non-magnetic and electrically non-conductive, it prevents magnetic distortion or false triggers on the magnetic reed sensors embedded beneath each of the 20 holes, while insulating the internal wiring.
 
 #### **Handgrip Force Transducers**
-Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in an ergonomic **3D-printed handle** and fitted with a **transparent 3D-printed peg adapter** at the base to hold the balsa wood peg. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the **Server firmware** in **0.1 N units** (tenths of a Newton).
+Two custom-integrated hand dynamometers (White for the left hand / Device ID 0, and Blue for the right hand / Device ID 1) measure isometric grip force in real time. Each dynamometer is encased in an ergonomic 3D-printed handle and fitted with a transparent 3D-printed peg adapter at the base to hold the balsa wood peg. Raw voltage signals are filtered using a median filter to reduce high-frequency noise and processed by the Server firmware in 0.1 N units (tenths of a Newton).
 
 #### **LED Light Rings**
 Twenty individual addressable RGB LED rings surround the concentric matrix of holes (12 outer holes and 8 inner holes). Each ring is programmed directly from PsychoPy using standard RGB color values (e.g., Green: `0, 255, 0`; Blue: `0, 0, 255`) to deliver visual cues.
@@ -84,7 +84,7 @@ A hybrid stepper motor installed beneath the rotating platform supports automate
 An ESP32 microcontroller (**Server**) located near the left access panel serves as the central processing hub, managing force sensor acquisition, wireless relay to the Client, and serial USB communication with PsychoPy.
 
 #### **Electromagnets**
-Two internal electromagnets are integrated into the **3D-printed handle and transparent peg adapter** of each handgrip to hold, retain, and release the magnetic wooden peg when required by the experimental protocol.
+Two internal electromagnets are integrated into the 3D-printed handle and transparent peg adapter of each handgrip to hold, retain, and release the magnetic wooden peg when required by the experimental protocol.
 
 Figure 2: Input Transducers (Handgrips)
 
@@ -142,8 +142,9 @@ Figure 4: Lateral View with Dimensions
 | Component | Quantity | Material | Dimensions | Manufacturer / Model |
 | :--- | :--- | :--- | :--- | :--- |
 | **White 3D-Printed Handle** | 2 | PETG / PLA | Length: 19 cm | Custom university 3D print |
-| **Transparent 3D Adapter** | 2 | PETG / PLA | Length: 8.5 cm | Custom university 3D print |
-| **Grip Magnets** | 2 | Permanent magnet | `[Measure length if needed]` | Standard commercial component (unspecified) |
+| **Peg Magnets** | 2 | Neodymium (nickel-plated disc) | Ø 10 mm × 5 mm *(embedded in the wooden peg)* | Standard commercial disc magnet |
+
+
 
 #### 2.4.4 LED Illumination System
 
@@ -179,7 +180,7 @@ Figure 4: Lateral View with Dimensions
 | Component | Quantity | Manufacturer & Model | Location / Electrical Specs |
 | :--- | :--- | :--- | :--- |
 | **Microcontroller (Server)** | 1 | BerryBase NMCU - ESP32-WROOM-32E | Left lateral side inside enclosure (5 V USB powered) |
-| **Electromagnets** | 2 | Standard commercial electromagnets (unspecified) | 12 V DC (powered via optional external power supply) |
+| **Electromagnets** | 2 | Standard commercial cylindrical electromagnet (~20–22 mm length) | 12 V DC (housed in upper section of transparent 3D adapter) |
 
 
 ------------------------------------------------------------------------
