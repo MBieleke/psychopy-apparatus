@@ -50,7 +50,7 @@ The Apparatus is a custom-built rotating platform set inside a wooden base, equi
 
 - **Plugin (`psychopy-apparatus`):** The Python software package installed in PsychoPy that communicates with the Server firmware.
 
-- **Server & Client (ESP32 Microcontrollers):** Two identical ESP32 boards running distinct firmware roles. The Server sits inside the stationary main wooden base and communicates via USB with the computer; the Client sits beneath the rotating platform and controls the \*\*LED light rings and magnetic reed sensors.
+- **Server & Client (ESP32 Microcontrollers):** Two identical ESP32 boards running distinct firmware roles. The Server sits inside the stationary main wooden base and communicates via USB with the computer; the Client sits beneath the rotating platform and controls the LED light rings and magnetic reed sensors.
 
 ------------------------------------------------------------------------
 
@@ -256,9 +256,6 @@ The Client microcontroller manages visual feedback (LED light rings) and peg det
 | **25, 26, 27** | `GROUP_C, B, A` | Hall Group Select Channels | *Unused in current study* |
 | **32, 33, 35** | `GROUP_E, D, F` | Hall Group Select Channels | *Unused in current study* |
 
-Figure 6: Server Hardware Layout (Illustrative Schematic)
-
-<img src="images/Figure6_server_withTags.png" width="480"/>
 
 #### Client I2C Device Addresses
 
@@ -281,11 +278,15 @@ The **Server** microcontroller acts as the central hub inside the main wooden ba
 | **4** | `LIGHT_SENSOR_PIN` | Light Sensor Digital Input | *Unused in current study* |
 | **21, 22, 23** | `MOTOR_ENABLE/STEP/DIR` | Stepper Motor Control Pins | *Unused in current study* |
 
+Figure 6: Server Hardware Layout (Illustrative Schematic)
+
+<img src="images/Figure6_server_withTags.png" width="480"/>
+
 #### Server I2C Device Addresses
 
 - **`0x48`**: ADS1115 Force Converter (16-bit Analog-to-Digital Converter). Amplifies and converts analog handgrip pressure into digital values (0.1 N units) for PsychoPy.
 
-> **Hardware Integrity Note:** Internal electronic connections are verified programmatically via firmware execution and I2C bus addressing (`0x48`, `0x21`). To preserve structural integrity and factory calibration of the handgrips, opening the sealed rotating platform is not required. Components marked as *Unused* remain compiled in the firmware codebase for future experimental paradigms but do not transmit data during current protocols.
+> **Hardware Note:** Internal electronic connections are verified programmatically via firmware execution and I2C bus addressing (`0x48`, `0x21`). To preserve structural integrity and factory calibration of the handgrips, opening the sealed rotating platform is not required. Components marked as *Unused* remain compiled in the firmware codebase for future experimental paradigms but do not transmit data during current protocols.
 
 ------------------------------------------------------------------------
 
@@ -305,7 +306,7 @@ The Server communicates with the PC via a Silicon Labs CP210x USB-to-UART Bridge
     - Expand the **Ports (COM & LPT)** section.
     - Verify that **"Silicon Labs CP210x USB to UART Bridge (COMx)"** is listed without warning icons, and note the assigned `COM` port number (e.g., `COM3`).
 
-### 4.2 PsychoPy
+### 4.2 PsychoPy Setup
 
 Due to a known Plugin Manager issue in recent PsychoPy releases, the plugin cannot be installed directly on the newest PsychoPy version. Users must follow a two-step installation sequence:
 
