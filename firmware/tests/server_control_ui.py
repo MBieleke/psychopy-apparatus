@@ -51,6 +51,10 @@ from psychopy_apparatus.utils.protocol import (  # noqa: E402
     parse_message,
 )
 
+from firmware.tests.magnet_gui import MagnettoleranceGUI
+from firmware.tests.speaker_gui import SpeakerSettingsPanel
+from firmware.tests.gui_common import COBSFrameStream, ForceDataSource
+
 CMD_MOTOR = 0x01
 CMD_LIGHT = 0x02
 CMD_MAGNET = 0x05
@@ -73,20 +77,309 @@ MAGNET_CHANNELS = {
 }
 
 
-class COBSFrameStream:
-    def __init__(self) -> None:
-        self._buffer = bytearray()
 
-    def feed(self, data: bytes) -> list[bytes]:
-        frames: list[bytes] = []
-        for byte in data:
-            if byte == 0:
-                if self._buffer:
-                    frames.append(bytes(self._buffer))
-                    self._buffer.clear()
+
+class SharedMagnetLink:
+    """Attach the threshold test to the server's existing serial session."""
+
+    def __init__(self, server):
+        self.server = server
+        self.connected = False
+
+    def connect(self, port, baudrate):
+        if self.server.serial is None:
+            raise RuntimeError("Connect the server at the top first.")
+        self.connected = True
+
+    def send(self, msg_type, payload):
+        label = "force_start" if msg_type == CMD_FORCE_START else "magnet_auto"
+        seq = self.server.send_server_command(msg_type, payload, label)
+        if seq is None:
+            raise RuntimeError("Server write failed")
+        return seq
+
+    def read_messages(self):
+        # ServerControlUI already decoded and dispatched the force samples.
+        return ()
+
+    def flush(self):
+        self.server.serial.flush()
+
+    def close(self):
+        self.connected = False
+
+
+class MagnetPanel(MagnettoleranceGUI):
+    def __init__(self, parent, server, inputs):
+        self.inputs = inputs
+        super().__init__(parent)
+        self.audio_history = inputs.audio_history
+        self.audio_interval = inputs.audio_interval
+        self.hardware = SharedMagnetLink(server)
+        self.port_box.configure(textvariable=server.port_var)
+        self.baudrate_entry.configure(textvariable=server.baudrate_var)
+        self.port_var = server.port_var
+        self.baudrate_var = server.baudrate_var
+        self.connect_button.configure(text="Enable magnets")
+        self.disconnect_button.configure(text="Disable magnets")
+        self._update_input_mode_ui()
+        self.force_rate_entry.configure(textvariable=server.force_rate_var)
+        self.force_rate_var = server.force_rate_var
+        source = self.connect_button.master
+        source.configure(text="Force input", padding=6)
+        for widget in source.grid_slaves():
+            if isinstance(widget, ttk.Radiobutton):
+                continue
+            widget.grid_remove()
+        source.columnconfigure(3, weight=0)
+        source.columnconfigure(8, weight=1)
+        ttk.Button(source, text="Start force", command=self.start_stream).grid(row=0, column=2)
+        ttk.Button(source, text="Stop force", command=server.stop_force).grid(row=0, column=3)
+        self.connect_button.grid(row=0, column=4, padx=(16, 3), pady=0)
+        self.disconnect_button.grid(row=0, column=5, padx=0, pady=0)
+        ttk.Label(source, textvariable=self.connection_var, wraplength=265).grid(row=0, column=8)
+        self.magnet_settings.configure(text="Magnet")
+        self.magnet_settings.pack_configure(expand=False)
+        self.settings_row.pack_configure(before=self.meters_frame, pady=(6, 0))
+        self.result_frame.pack_forget()
+        self.events_frame.pack_forget()
+        self.view_frame.pack_forget()
+        self.plot_canvas.configure(height=216)
+        for device, slider in self.force_sliders.items():
+            label = self.slider_frame.grid_slaves(row=device, column=0)[0]
+            label.grid_configure(row=0, column=2 * device)
+            slider.grid_configure(row=0, column=2 * device + 1, padx=(0, 12))
+            self.slider_frame.columnconfigure(2 * device + 1, weight=1)
+        self.plot_frame.configure(text="Force (N)   /   Magnet & speaker activity")
+        self.plot_frame.pack_configure(pady=(6, 0))
+        self.details = tk.BooleanVar()
+        ttk.Checkbutton(source, text="Details", variable=self.details,
+                        command=self._toggle_details).grid(row=0, column=9)
+        for i, name in FORCE_DEVICE_NAMES.items():
+            ttk.Label(self.magnet_settings, text=name).grid(row=6+i, column=0, sticky="w", pady=2)
+            ttk.Label(self.magnet_settings, textvariable=self.magnet_state_vars[i],
+                      font=("TkDefaultFont", 10, "bold")).grid(row=6+i, column=1, sticky="w")
+        self._show_input()
+        # Commit numeric edits on leaving the field, never mid-keystroke on hardware.
+        for group in (self.settings_row.winfo_children()[0], self.content):
+            for widget in group.winfo_children():
+                if isinstance(widget, ttk.Entry):
+                    widget.bind("<FocusOut>", self._commit_edit)
+                elif isinstance(widget, ttk.LabelFrame):
+                    for entry in widget.winfo_children():
+                        if isinstance(entry, ttk.Entry) and entry.bind("<Return>"):
+                            entry.bind("<FocusOut>", self._commit_edit)
+    def _toggle_details(self):
+        for frame in (self.view_frame, self.result_frame, self.events_frame):
+            if self.details.get():
+                frame.pack(fill="x", pady=(6, 0))
             else:
-                self._buffer.append(byte)
-        return frames
+                frame.pack_forget()
+
+    def _show_input(self):
+        hardware = self.input_mode_var.get() == "hardware"
+        self.slider_frame.pack_forget()
+        self.meters_frame.pack_forget()
+        panel = self.meters_frame if hardware else self.slider_frame
+        panel.pack(before=self.plot_frame, fill="x", pady=(6, 0))
+
+
+    def _commit_edit(self, event):
+        try:
+            self._apply_inputs(reset_if_changed=True)
+        except ValueError as exc:
+            self._log(f"Settings unchanged: {exc}")
+
+    def start_stream(self):
+        self.input_mode_var.set("hardware")
+        self._on_mode_change()
+        server = self.hardware.server
+        server.force_device_var.set("both")
+        server.start_force()
+
+    def _on_mode_change(self):
+        super()._on_mode_change()
+        self._show_input()
+        if self.input_mode_var.get() == "hardware" and not self.hardware.connected:
+            self._reset_hardware_samples()
+            self.show_disarmed()
+        self.inputs.hardware = self.input_mode_var.get() == "hardware"
+        self.inputs.reset()
+        self._on_clear_plot()
+
+    def show_disarmed(self):
+        for device in FORCE_DEVICE_NAMES:
+            self.magnet_state_vars[device].set("Disabled")
+            self.magnet_state_labels[device].configure(background="#e2e8f0")
+            self.within_range_vars[device].set("--")
+            self.pending_vars[device].set("None")
+
+    def _disconnect_hardware(self):
+        super()._disconnect_hardware()
+        self.show_disarmed()
+
+    def _on_clear_plot(self):
+        self.inputs.audio_history.clear()
+        super()._on_clear_plot()
+
+    def _apply_inputs(self, reset_if_changed):
+        super()._apply_inputs(reset_if_changed)
+        self.inputs.view = self.view
+        if self.input_mode_var.get() == "simulation":
+            self.inputs.simulation.update(self.current_forces)
+
+    def _on_slider(self, device_id, value):
+        super()._on_slider(device_id, value)
+        if self.input_mode_var.get() == "simulation":
+            self.inputs.simulation[device_id] = self.current_forces[device_id]
+
+    def monitor_force(self, device, value):
+        if self.hardware.connected:
+            self.accept_force(device, value, self.inputs.live[device][0])
+            return
+        # Display live samples even when the magnet controller is disarmed.
+        now = time.monotonic()
+        self.hardware_force_vars[device].set(f"{value:.2f} N")
+        self.connection_var.set("Monitoring force (magnets disabled)")
+        self._update_force_meter(device, value)
+        history = self.history[device]
+        history.append((now, value, False, False))
+        while history and history[0][0] < now - self.view.plot_window_s - 1:
+            history.popleft()
+
+
+    def _update_input_mode_ui(self):
+        super()._update_input_mode_ui()
+        for widget in (self.port_box, self.baudrate_entry, self.refresh_ports_button):
+            widget.configure(state="disabled")
+
+    def _send_server_command(self, msg_type, payload, label):
+        # The force stream can still be in use by the speaker.
+        if msg_type != CMD_FORCE_STOP:
+            self.hardware.send(msg_type, payload)
+            self._log(label)
+
+
+class SpeakerPanel(SpeakerSettingsPanel):
+    def __init__(self, parent, settings_row, log_widget, inputs):
+        self.inputs = inputs
+        self.settings_row = settings_row
+        self.log_widget = log_widget
+        self.source = tk.StringVar(value=FORCE_DEVICE_NAMES[0])
+        self.receiving = False
+        self.enabled = tk.BooleanVar(value=True)
+        self.edit_job = None
+        super().__init__(parent)
+        self.history = inputs.audio_history
+        inputs.on_reset = self.reset_input
+        for field in ("condition", "threshold_a", "threshold_b", "change_epsilon",
+                      "cooldown", "behavior", "output_mode", "waveform", "frequency",
+                      "duration", "volume", "map_frequency", "map_input_min",
+                      "map_input_max", "map_frequency_min", "map_frequency_max", "file_path"):
+            getattr(self, field + "_var").trace_add("write", self._queue_edit)
+
+    def _queue_edit(self, *_):
+        if self.edit_job is not None:
+            self.root.after_cancel(self.edit_job)
+        self.edit_job = self.root.after(350, self._on_apply)
+
+    def _on_apply(self, event=None):
+        if self.edit_job is not None:
+            self.root.after_cancel(self.edit_job)
+            self.edit_job = None
+        if not self._apply_settings(show_error=False):
+            self._log("Invalid audio settings. Check the values and playback mode.")
+
+    def _play_now(self):
+        if self.edit_job is not None:
+            self.root.after_cancel(self.edit_job)
+            self.edit_job = None
+        super()._play_now()
+
+    def _build_ui(self):
+        card = ttk.LabelFrame(self.settings_row, text="Speaker", padding=8)
+        card.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        bar = ttk.Frame(card)
+        bar.pack(fill="x")
+        settings = ttk.Frame(card)
+        settings.pack(fill="x", pady=4)
+        self._build_audio_settings(settings)
+        self.condition_box.configure(width=23)
+        self.behavior_box.configure(width=23)
+        trigger, output_frame = self.condition_box.master, self.waveform_box.master
+        for col, frame in enumerate((trigger, output_frame), 1):
+            settings.columnconfigure(col, weight=1)
+            frame.grid_configure(padx=2)
+            frame.configure(padding=5)
+        extra = [widget for frame, rows in ((trigger, (2, 3, 4)), (output_frame, (3, 5, 6, 7, 8)))
+                 for row in rows for widget in frame.grid_slaves(row=row)]
+        expanded = tk.BooleanVar(self.root)
+        def show_options(*_):
+            for widget in extra:
+                if expanded.get():
+                    widget.grid()
+                else:
+                    widget.grid_remove()
+        self.options = expanded
+        footer = ttk.Frame(card)
+        footer.pack(fill="x")
+        ttk.Checkbutton(footer, text="More audio settings", variable=expanded,
+                        command=show_options).pack(side="left")
+        for variable in (self.condition_var, self.behavior_var, self.output_mode_var):
+            variable.trace_add("write", lambda *_: (expanded.set(True), show_options()))
+        show_options()
+        ttk.Checkbutton(bar, text="Auto trigger", variable=self.enabled,
+                        command=self.reset_input).pack(side="left")
+        for name in FORCE_DEVICE_NAMES.values():
+            ttk.Radiobutton(bar, text=name, value=name, variable=self.source,
+                            command=self.reset_input).pack(side="left", padx=5)
+        for title, action in (("Play now", self._play_now), ("Stop", self.stop)):
+            ttk.Button(bar, text=title, command=action).pack(side="left", padx=3)
+        self.condition_label = tk.Label(footer, textvariable=self.condition_status_var, width=7)
+        self.condition_label.pack(side="left", padx=5)
+        self.audio_label = tk.Label(footer, textvariable=self.audio_status_var, width=9)
+        self.audio_label.pack(side="left")
+        ttk.Label(footer, textvariable=self.current_frequency_var).pack(side="left", padx=6)
+        output = self.engine.output_name()
+        ttk.Label(footer, text=output, wraplength=215).pack(side="right", padx=4)
+        self._update_output_ui()
+        self._render_status(False, False, 0)
+
+    def _playback_failed(self):
+        self.enabled.set(False)
+        super()._playback_failed()
+
+    def stop(self):
+        self.enabled.set(False)
+        self.reset_input()
+
+    def reset_input(self):
+        self.receiving = False
+        self.controller.enabled = self.enabled.get()
+        self.controller.mute()
+        self._render_status(False, False, 0)
+
+    def _input_ready(self, now):
+        device = next(i for i, name in FORCE_DEVICE_NAMES.items() if name == self.source.get())
+        value = self.inputs.read(device, now)
+        if value is None:
+            if self.receiving:
+                self.reset_input()
+            return False
+        self.receiving = True
+        self.current_value = value
+        self.value_var.set(str(value))
+        self.view = self.inputs.view
+        return self.enabled.get()
+
+    def _draw_plot(self):
+        # The shared canvas consumes the same history.
+        pass
+
+    def on_close(self):
+        if self.edit_job is not None:
+            self.root.after_cancel(self.edit_job)
+        super().on_close()
 
 
 class ServerControlUI:
@@ -140,6 +433,18 @@ class ServerControlUI:
         ttk.Label(summary, textvariable=self.force_blue_var, width=18).grid(row=0, column=3, sticky="w", padx=(8, 20))
         ttk.Label(summary, text="light").grid(row=0, column=4, sticky="w")
         ttk.Label(summary, textvariable=self.light_var, width=12).grid(row=0, column=5, sticky="w", padx=(8, 0))
+
+        tabs = ttk.Notebook(root)
+        tabs.pack(fill="both", expand=True)
+        root = ttk.Frame(tabs)
+        feedback = ttk.Frame(tabs)
+        tabs.add(root, text="Server Control")
+        tabs.add(feedback, text="Magnet & Speaker")
+        self.inputs = ForceDataSource()
+        self.inputs.audio_interval = SpeakerSettingsPanel.POLL_MS / 1000
+        self.magnet = MagnetPanel(feedback, self, self.inputs)
+        self.speaker = SpeakerPanel(feedback, self.magnet.settings_row,
+                                    self.magnet.log_widget, self.inputs)
 
         controls = ttk.Frame(root, padding=(10, 0, 10, 10))
         controls.pack(fill="x")
@@ -252,6 +557,7 @@ class ServerControlUI:
         self.schedule_poll()
 
     def disconnect(self) -> None:
+        self._stop_feedback()
         if self.poll_job is not None:
             self.root.after_cancel(self.poll_job)
             self.poll_job = None
@@ -269,11 +575,14 @@ class ServerControlUI:
 
     def on_close(self) -> None:
         self.disconnect()
+        self.speaker.on_close()
+        self.magnet.on_close()
         self.root.destroy()
 
     def schedule_poll(self) -> None:
         self.poll_serial()
-        self.poll_job = self.root.after(25, self.schedule_poll)
+        if self.serial is not None:
+            self.poll_job = self.root.after(25, self.schedule_poll)
 
     def poll_serial(self) -> None:
         if self.serial is None:
@@ -309,13 +618,16 @@ class ServerControlUI:
         seq = header["seq"]
         source = header["src"]
         destination = header["dst"]
-        pending_label = self.pending.pop(seq, None)
+        pending_label = self.pending.pop(seq, None) if msg_type in (MSG_ACK, MSG_NACK) else None
 
         if msg_type == DATA_FORCE:
             sample = parse_force_data_payload(payload)
             device = int(sample["dynamometer"])
             value = float(sample["value"])
             name = FORCE_DEVICE_NAMES.get(device, f"device={device}")
+            if self.inputs.hardware and device in FORCE_DEVICE_NAMES:
+                self.inputs.publish(device, value)
+                self.magnet.monitor_force(device, value)
             if device == 0:
                 self.force_white_var.set(f"{value:.2f} N")
             elif device == 1:
@@ -359,7 +671,7 @@ class ServerControlUI:
 
         return f"payload_len={len(payload)}"
 
-    def send_server_command(self, msg_type: int, payload: bytes, label: str) -> None:
+    def send_server_command(self, msg_type: int, payload: bytes, label: str) -> int | None:
         if self.serial is None:
             self.log("Not connected")
             return
@@ -381,6 +693,7 @@ class ServerControlUI:
 
         self.pending[seq] = label
         self.log(f"TX seq={seq} {label} payload={payload.hex()}")
+        return seq
 
     def send_motor(self, direction: int) -> None:
         try:
@@ -411,10 +724,21 @@ class ServerControlUI:
             return
         self.send_server_command(CMD_FORCE_START, payload, "force_start")
 
+    def _stop_feedback(self):
+        if self.magnet.hardware.connected:
+            self.magnet._disconnect_hardware()
+        elif self.magnet.input_mode_var.get() == "hardware":
+            self.magnet._reset_hardware_samples()
+            self.magnet.connection_var.set("Force stopped")
+        self.inputs.reset()
+
     def stop_force(self) -> None:
+        self._stop_feedback()
         self.send_server_command(CMD_FORCE_STOP, b"", "force_stop")
 
     def set_magnet(self, channel_name: str, state: bool) -> None:
+        if self.magnet.hardware.connected:
+            self.magnet._disconnect_hardware()
         channel = MAGNET_CHANNELS[channel_name]
         payload = struct.pack("<BB", channel, 1 if state else 0)
         self.send_server_command(CMD_MAGNET, payload, f"magnet_{channel_name}_{'on' if state else 'off'}")

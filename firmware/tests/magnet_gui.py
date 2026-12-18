@@ -16,7 +16,6 @@ import sys
 import time
 import tkinter as tk
 from collections import deque
-from dataclasses import dataclass
 from pathlib import Path
 from tkinter import messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
@@ -62,23 +61,7 @@ FORCE_INPUTS = {"white/right": ("white", 0), "blue/left": ("blue", 1)}
 FORCE_DEVICE_NAMES = {device_id: name for name, (_device, device_id) in FORCE_INPUTS.items()}
 
 
-class COBSFrameStream:
-    """Split a non-blocking serial byte stream into COBS frames."""
-
-    def __init__(self) -> None:
-        self._buffer = bytearray()
-
-    def feed(self, data: bytes) -> list[bytes]:
-        frames: list[bytes] = []
-        for byte in data:
-            if byte == 0:
-                if self._buffer:
-                    frames.append(bytes(self._buffer))
-                    self._buffer.clear()
-            else:
-                self._buffer.append(byte)
-        return frames
-
+from firmware.tests.gui_common import COBSFrameStream, ViewSettings, append_log, draw_audio_strip
 
 class ApparatusSerialLink:
     """Small transport wrapper using the same protocol as server_control_ui.py."""
@@ -149,20 +132,6 @@ class ApparatusSerialLink:
         self.decoder = COBSFrameStream()
 
 
-@dataclass(frozen=True)
-class ViewSettings:
-    slider_min: float
-    slider_max: float
-    slider_step: float
-    plot_window_s: float
-
-    def validate(self) -> None:
-        if self.slider_min >= self.slider_max:
-            raise ValueError("Slider minimum must be smaller than slider maximum.")
-        if self.slider_step <= 0:
-            raise ValueError("Slider step must be greater than zero.")
-        if self.plot_window_s <= 0:
-            raise ValueError("Plot window must be greater than zero.")
 
 
 class MagnettoleranceGUI:
@@ -182,9 +151,11 @@ class MagnettoleranceGUI:
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
-        self.root.title("Apparatus Magnet Threshold Test")
-        self.root.geometry("1180x850")
-        self.root.minsize(860, 620)
+        self.audio_history = None
+        if isinstance(root, tk.Tk):
+            self.root.title("Apparatus Magnet Threshold Test")
+            self.root.geometry("1180x850")
+            self.root.minsize(860, 620)
 
         self.input_mode_var = tk.StringVar(value="simulation")
         self.port_var = tk.StringVar(value="")
@@ -249,7 +220,8 @@ class MagnettoleranceGUI:
         self._update_input_mode_ui()
         self._apply_inputs(reset_if_changed=True)
         self._schedule_poll()
-        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+        if isinstance(root, tk.Tk):
+            self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
     # ------------------------------------------------------------------ UI
     def _build_ui(self) -> None:
@@ -272,10 +244,11 @@ class MagnettoleranceGUI:
         )
         page.bind_all(
             "<MouseWheel>",
-            lambda event: page.yview_scroll(int(-event.delta / 120), "units"),
+            lambda event: page.winfo_ismapped() and page.yview_scroll(int(-event.delta / 120), "units"),
         )
         self.page_canvas = page
 
+        self.content = main
         source = ttk.LabelFrame(main, text="Force input & apparatus connection", padding=10)
         source.pack(fill="x")
 
@@ -325,6 +298,7 @@ class MagnettoleranceGUI:
         ]
 
         meters = ttk.LabelFrame(main, text="Live dynamometer forces", padding=10)
+        self.meters_frame = meters
         meters.pack(fill="x", pady=(12, 0))
         self.force_meters: dict[int, ttk.Progressbar] = {}
         for row, device_id in enumerate(sorted(FORCE_DEVICE_NAMES)):
@@ -344,7 +318,7 @@ class MagnettoleranceGUI:
         top = ttk.Frame(main)
         top.pack(fill="x", pady=(12, 0))
 
-        settings = ttk.LabelFrame(top, text="Manual inputs", padding=10)
+        settings = ttk.LabelFrame(top, text="Magnet thresholds", padding=10)
         settings.pack(side="left", fill="both", expand=True)
 
         rows = [
@@ -375,9 +349,10 @@ class MagnettoleranceGUI:
 
         button_row = ttk.Frame(settings)
         button_row.grid(row=len(rows), column=0, columnspan=2, sticky="ew", pady=(8, 0))
-        ttk.Button(
-            button_row, text="Apply / update force", command=self._on_apply
-        ).pack(side="left")
+        if isinstance(self.root, tk.Tk):
+            ttk.Button(
+                button_row, text="Apply / update force", command=self._on_apply
+            ).pack(side="left")
         ttk.Button(
             button_row, text="Reset magnet state", command=self._on_reset
         ).pack(side="left", padx=(8, 0))
@@ -385,8 +360,11 @@ class MagnettoleranceGUI:
             button_row, text="Clear plot", command=self._on_clear_plot
         ).pack(side="left", padx=(8, 0))
 
-        view = ttk.LabelFrame(top, text="Slider & plot", padding=10)
-        view.pack(side="left", fill="both", padx=(12, 0))
+        self.settings_row = top
+        view = ttk.LabelFrame(main, text="Slider & plot", padding=6)
+        self.magnet_settings = settings
+        self.view_frame = view
+        view.pack(fill="x", pady=(8, 0))
         view_rows = [
             ("Slider min (N)", self.slider_min_var),
             ("Slider max (N)", self.slider_max_var),
@@ -395,14 +373,15 @@ class MagnettoleranceGUI:
         ]
         for row, (label, variable) in enumerate(view_rows):
             ttk.Label(view, text=label).grid(
-                row=row, column=0, sticky="w", padx=(0, 12), pady=3
+                row=0, column=2 * row, sticky="w", padx=(0, 12), pady=3
             )
             entry = ttk.Entry(view, textvariable=variable, width=10)
-            entry.grid(row=row, column=1, sticky="ew", pady=3)
+            entry.grid(row=0, column=2 * row + 1, sticky="ew", pady=3)
             entry.bind("<Return>", self._on_apply)
 
         # Force slider
         slider_frame = ttk.LabelFrame(main, text="Simulation forces", padding=(10, 4))
+        self.slider_frame = slider_frame
         slider_frame.pack(fill="x", pady=(12, 0))
         self.force_sliders: dict[int, tk.Scale] = {}
         for row, device_id in enumerate(sorted(FORCE_DEVICE_NAMES)):
@@ -422,6 +401,7 @@ class MagnettoleranceGUI:
 
         # Live status
         status = ttk.LabelFrame(main, text="Live result", padding=10)
+        self.result_frame = status
         status.pack(fill="x", pady=(12, 0))
 
         self.within_range_labels: dict[int, tk.Label] = {}
@@ -455,6 +435,7 @@ class MagnettoleranceGUI:
 
         # Plot
         plot_frame = ttk.LabelFrame(main, text="Force over time", padding=6)
+        self.plot_frame = plot_frame
         plot_frame.pack(fill="both", expand=True, pady=(12, 0))
         self.plot_canvas = tk.Canvas(
             plot_frame, background="white", height=300, highlightthickness=0
@@ -463,6 +444,7 @@ class MagnettoleranceGUI:
 
         # Log
         log_frame = ttk.LabelFrame(main, text="State transitions", padding=10)
+        self.events_frame = log_frame
         log_frame.pack(fill="x", pady=(12, 0))
         self.log_widget = ScrolledText(
             log_frame, wrap="word", height=7, font=("Consolas", 10)
@@ -750,13 +732,7 @@ class MagnettoleranceGUI:
                     self._log(f"Ignoring DATA_FORCE from unknown dynamometer {device_id}")
                     continue
                 force = float(sample["value"])
-                now = time.monotonic()
-                self.hardware_forces[device_id] = force
-                self.last_hardware_sample_at[device_id] = now
-                self.hardware_force_vars[device_id].set(f"{force:.2f} N")
-                self._update_force_meter(device_id, force)
-                self.current_forces[device_id] = force
-                self.hardware_failsafe_sent[device_id] = False
+                self.accept_force(device_id, force, time.monotonic())
                 continue
 
             label = self.pending_commands.pop(seq, "unknown command")
@@ -807,6 +783,14 @@ class MagnettoleranceGUI:
                     self._log(f"Force-timeout safety command failed: {exc}")
 
     # --------------------------------------------------------------- state
+    def accept_force(self, device_id, force, timestamp):
+        self.hardware_forces[device_id] = force
+        self.last_hardware_sample_at[device_id] = timestamp
+        self.hardware_force_vars[device_id].set(f"{force:.2f} N")
+        self._update_force_meter(device_id, force)
+        self.current_forces[device_id] = force
+        self.hardware_failsafe_sent[device_id] = False
+
     def _refresh_state(self) -> None:
         if not self.controllers:
             return
@@ -896,7 +880,7 @@ class MagnettoleranceGUI:
         x0, x1 = left, width - right
         y0 = top
         strips_bottom = height - 24
-        strips_top = strips_bottom - strip_h * 2 - strip_gap
+        strips_top = strips_bottom - (strip_h + strip_gap) * (2 + int(self.audio_history is not None)) + strip_gap
         y1 = strips_top - 10
 
         ymin, ymax = self.view.slider_min, self.view.slider_max
@@ -930,6 +914,11 @@ class MagnettoleranceGUI:
                 text=f"{self.DEVICE_TO_MAGNET[device_id].title()} magnet",
                 anchor="e", fill=self.COLOR_AXIS, font=("TkDefaultFont", 8),
             )
+
+        if self.audio_history is not None:
+            draw_audio_strip(c, self.audio_history, t_start, tx, x0, x1,
+                             strips_top + 2 * (strip_h + strip_gap), strip_h,
+                             self.COLOR_AXIS, self.audio_interval)
 
         # Grid + y labels
         n_y = 5
@@ -1081,11 +1070,7 @@ class MagnettoleranceGUI:
         self._schedule_poll()
 
     def _log(self, message: str) -> None:
-        timestamp = time.strftime("%H:%M:%S")
-        self.log_widget.configure(state="normal")
-        self.log_widget.insert("end", f"{timestamp}  {message}\n")
-        self.log_widget.see("end")
-        self.log_widget.configure(state="disabled")
+        append_log(self.log_widget, message)
 
     @staticmethod
     def _format_number(value: float) -> str:
